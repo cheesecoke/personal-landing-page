@@ -50,6 +50,9 @@ export const PortalOn: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ args, canvasElement }) => {
     const button = within(canvasElement).getByRole('button', { name: 'Open the portal' });
+    // The portal is the page's one next step.
+    await expect(canvasElement.querySelectorAll('[data-next-step]')).toHaveLength(1);
+    await expect(button).toHaveAttribute('data-next-step', '1');
     await userEvent.click(button);
     const dialog =
       canvasElement.ownerDocument.querySelector<HTMLDialogElement>('[data-confirm-dialog]')!;
