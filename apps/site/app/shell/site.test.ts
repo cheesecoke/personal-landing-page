@@ -63,8 +63,15 @@ describe('navSteps', () => {
     expect(navSteps('/')).toEqual({ '/about': 2, '/contact': 3 });
   });
 
+  it("marks About and Contact after the page's own step on Projects, project pages and the job page", () => {
+    for (const path of ['/projects', '/projects/pas/atti/', '/work/titan-intake']) {
+      expect(navSteps(path)).toEqual({ '/about': 2, '/contact': 3 });
+    }
+  });
+
   it('marks no header links where the route has none yet', () => {
     expect(navSteps('/nope')).toBeUndefined();
     expect(navSteps('/contact')).toBeUndefined();
+    expect(navSteps('/about')).toBeUndefined();
   });
 });
