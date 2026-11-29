@@ -79,4 +79,18 @@ appendFileSync(
   `\nSitemap: ${new URL('/sitemap.xml', addresses[0]).href}\n`,
 );
 
+// Every page gives a link preview the large share image, at an absolute address that is built.
+for (const path of pagePaths) {
+  const html = readFileSync(join(out, path === '/' ? '' : path, 'index.html'), 'utf8');
+  const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  const card = html.match(/<meta name="twitter:card" content="([^"]+)"/)?.[1];
+  if (!image || card !== 'summary_large_image') {
+    throw new Error(`postbuild: ${path} has no share image or no large-image card`);
+  }
+  const { origin, pathname } = new URL(image);
+  if (origin !== new URL(addresses[0]).origin || !existsSync(join(out, pathname))) {
+    throw new Error(`postbuild: ${path} points its share image at ${image}, which is not built`);
+  }
+}
+
 console.log(`postbuild: ${pagePaths.length} pages + 404.html in ${out}`);

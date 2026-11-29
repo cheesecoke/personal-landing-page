@@ -104,10 +104,12 @@ export const ContactContent = z
   })
   .strict();
 
-/** Words that sit outside any one page: the footer. */
+/** Words that sit outside any one page: the footer, and the image a link preview shows. */
 export const SiteContent = z
   .object({
     schemaVersion: SchemaVersion,
+    /** The link-preview image for every page (`og:image`): 1200 x 630, no modern sources. */
+    share: Image.omit({ sources: true }),
     footer: z
       .object({
         name: Text,
