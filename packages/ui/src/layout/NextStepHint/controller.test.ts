@@ -2,29 +2,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createNextStepController,
+  visitedLast,
   type NextStepEnv,
-  type NextStepKind,
   type NextStepPlacement,
 } from './controller';
 
-const timings = { idle: 6000, repeat: 12000, plays: 3, hint: 1400, cue: 2000 };
+const timings = { idle: 6000, gap: 6000, cueQuiet: 12000, hint: 1600, cue: 2000 };
 
 function setup(
-  options: { placement?: NextStepPlacement; canHint?: boolean; canScroll?: boolean } = {},
+  steps: readonly string[] = ['projects', 'about', 'contact'],
+  options: { canHint?: boolean; canScroll?: boolean } = {},
 ) {
-  const state = { placement: 'inView' as NextStepPlacement, canHint: true, canScroll: true };
-  Object.assign(state, options);
-  const plays: NextStepKind[] = [];
-  const stops: NextStepKind[] = [];
+  const state = { canHint: true, canScroll: true, ...options };
+  const placements: Record<string, NextStepPlacement> = {};
+  const plays: string[] = [];
+  const stops: string[] = [];
   const env: NextStepEnv = {
     canHint: () => state.canHint,
-    placement: () => state.placement,
+    placement: (step) => placements[step] ?? 'inView',
     canScroll: () => state.canScroll,
-    play: (kind) => plays.push(kind),
-    stop: (kind) => stops.push(kind),
+    play: (kind, step) => plays.push(`${kind}:${step}`),
+    stop: (kind, step) => stops.push(`${kind}:${step}`),
   };
-  const controller = createNextStepController(env, timings);
-  return { controller, plays, stops, state };
+  const controller = createNextStepController(env, timings, steps);
+  return { controller, plays, stops, state, placements };
 }
 
 beforeEach(() => {
@@ -36,70 +37,136 @@ afterEach(() => {
 });
 
 describe('createNextStepController', () => {
-  it('plays the hint once the visitor has rested for the idle time, then stops it', () => {
+  it('plays the first step once the visitor has rested for the idle time, then stops it', () => {
     const { plays, stops } = setup();
     vi.advanceTimersByTime(5999);
     expect(plays).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(plays).toEqual(['hint']);
-    vi.advanceTimersByTime(1400);
-    expect(stops).toEqual(['hint']);
+    expect(plays).toEqual(['hint:projects']);
+    vi.advanceTimersByTime(1600);
+    expect(stops).toEqual(['hint:projects']);
   });
 
-  it('restarts the idle clock on any activity', () => {
-    const { controller, plays } = setup();
-    vi.advanceTimersByTime(5000);
-    controller.activity();
-    vi.advanceTimersByTime(5000);
-    expect(plays).toEqual([]);
-    vi.advanceTimersByTime(1000);
-    expect(plays).toEqual(['hint']);
-  });
-
-  it('repeats every 12 seconds while the visitor keeps resting, at most three times', () => {
+  it('walks the steps in order, a gap after each hint ends, one pass, then is quiet', () => {
     const { controller, plays } = setup();
     vi.advanceTimersByTime(6000);
-    expect(plays).toHaveLength(1);
-    vi.advanceTimersByTime(11_999);
+    expect(plays).toEqual(['hint:projects']);
+    // The hint ends at 7.6s; the next starts 6s later.
+    vi.advanceTimersByTime(1600 + 5999);
     expect(plays).toHaveLength(1);
     vi.advanceTimersByTime(1);
-    expect(plays).toHaveLength(2);
-    vi.advanceTimersByTime(12_000);
-    expect(plays).toHaveLength(3);
+    expect(plays).toEqual(['hint:projects', 'hint:about']);
+    vi.advanceTimersByTime(1600 + 6000);
+    expect(plays).toEqual(['hint:projects', 'hint:about', 'hint:contact']);
     vi.advanceTimersByTime(120_000);
     controller.activity();
     vi.advanceTimersByTime(120_000);
     expect(plays).toHaveLength(3);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('waits a full rest after activity even when a repeat is due', () => {
+  it('restarts the idle clock on any activity, and carries on with the next step', () => {
     const { controller, plays } = setup();
-    vi.advanceTimersByTime(6000);
-    vi.advanceTimersByTime(11_000);
+    vi.advanceTimersByTime(5000);
+    controller.activity();
+    vi.advanceTimersByTime(5999);
+    expect(plays).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(plays).toEqual(['hint:projects']);
+    // Activity after the first hint: the second waits for a full rest after it.
+    vi.advanceTimersByTime(4000);
     controller.activity();
     vi.advanceTimersByTime(5999);
     expect(plays).toHaveLength(1);
     vi.advanceTimersByTime(1);
-    expect(plays).toHaveLength(2);
+    expect(plays).toEqual(['hint:projects', 'hint:about']);
   });
 
-  it('never plays again once the target is engaged, and stops a running hint', () => {
+  it('takes an engaged step out of the walk and keeps the others', () => {
+    const { controller, plays } = setup();
+    controller.engage('about');
+    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(1600 + 6000);
+    expect(plays).toEqual(['hint:projects', 'hint:contact']);
+  });
+
+  it('stops a step engaged while it plays, and the walk goes on after the gap', () => {
     const { controller, plays, stops } = setup();
     vi.advanceTimersByTime(6500);
-    controller.engage();
-    expect(stops).toEqual(['hint']);
-    controller.activity();
-    vi.advanceTimersByTime(60_000);
-    expect(plays).toEqual(['hint']);
+    controller.engage('projects');
+    expect(stops).toEqual(['hint:projects']);
+    vi.advanceTimersByTime(6000);
+    expect(plays).toEqual(['hint:projects', 'hint:about']);
   });
 
-  it('does not play while a hint is unwelcome, and plays after a rest once it is', () => {
-    const { plays, state } = setup({ canHint: false });
+  it('is quiet once every step is engaged', () => {
+    const { controller, plays } = setup(['projects']);
+    controller.engage('projects');
+    vi.advanceTimersByTime(60_000);
+    expect(plays).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('skips a step out of reach and plays the next in its place', () => {
+    const { plays, placements } = setup();
+    placements.projects = 'away';
+    placements.about = 'away';
+    vi.advanceTimersByTime(6000);
+    expect(plays).toEqual(['hint:contact']);
+    vi.advanceTimersByTime(60_000);
+    expect(plays).toHaveLength(1);
+  });
+
+  it('shows the scroll cue for a step below the fold, ends it on scroll, then hints in place', () => {
+    const { controller, plays, stops, placements } = setup();
+    placements.projects = 'below';
+    vi.advanceTimersByTime(6000);
+    expect(plays).toEqual(['cue:projects']);
+    vi.advanceTimersByTime(500);
+    controller.activity('scroll');
+    expect(stops).toEqual(['cue:projects']);
+    // Scrolled into view: after a rest the same step hints in place, then the walk goes on.
+    placements.projects = 'inView';
+    vi.advanceTimersByTime(6000);
+    expect(plays).toEqual(['cue:projects', 'hint:projects']);
+    vi.advanceTimersByTime(1600 + 6000);
+    expect(plays).toEqual(['cue:projects', 'hint:projects', 'hint:about']);
+  });
+
+  it('points the cue at a step once: still below the fold on its next turn, it is passed over', () => {
+    const { plays, placements } = setup();
+    placements.projects = 'below';
+    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(2000 + 6000);
+    expect(plays).toEqual(['cue:projects', 'hint:about']);
+  });
+
+  it('holds the cue back while the visitor has scrolled recently', () => {
+    const { controller, plays, placements } = setup();
+    placements.projects = 'below';
+    vi.advanceTimersByTime(1000);
+    controller.activity('scroll');
+    vi.advanceTimersByTime(6000);
+    expect(plays).toEqual([]);
+    vi.advanceTimersByTime(6000);
+    expect(plays).toEqual(['cue:projects']);
+  });
+
+  it('skips a step below the fold on a page that cannot scroll', () => {
+    const { plays, placements } = setup(['projects', 'about'], { canScroll: false });
+    placements.projects = 'below';
+    vi.advanceTimersByTime(6000);
+    expect(plays).toEqual(['hint:about']);
+  });
+
+  it('waits while a hint is unwelcome, without skipping, and plays after a rest once it is', () => {
+    const { plays, state } = setup();
+    state.canHint = false;
     vi.advanceTimersByTime(30_000);
     expect(plays).toEqual([]);
     state.canHint = true;
     vi.advanceTimersByTime(6000);
-    expect(plays).toEqual(['hint']);
+    expect(plays).toEqual(['hint:projects']);
   });
 
   it('runs no timers while hidden and starts a fresh rest when shown', () => {
@@ -113,40 +180,14 @@ describe('createNextStepController', () => {
     vi.advanceTimersByTime(5999);
     expect(plays).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(plays).toEqual(['hint']);
+    expect(plays).toEqual(['hint:projects']);
   });
 
-  it('shows the scroll cue when the target is below the fold, and ends it on scroll', () => {
-    const { controller, plays, stops, state } = setup({ placement: 'below' });
-    vi.advanceTimersByTime(6000);
-    expect(plays).toEqual(['cue']);
-    vi.advanceTimersByTime(500);
-    controller.activity('scroll');
-    expect(stops).toEqual(['cue']);
-    // Scrolled the target into view: the in-place hint takes over after a rest.
-    state.placement = 'inView';
-    vi.advanceTimersByTime(12_000);
-    expect(plays).toEqual(['cue', 'hint']);
-  });
-
-  it('holds the cue back while the visitor has scrolled recently', () => {
-    const { controller, plays } = setup({ placement: 'below' });
-    vi.advanceTimersByTime(1000);
-    controller.activity('scroll');
-    vi.advanceTimersByTime(6000);
+  it('does nothing without steps', () => {
+    const { plays } = setup([]);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(60_000);
     expect(plays).toEqual([]);
-    vi.advanceTimersByTime(6000);
-    expect(plays).toEqual(['cue']);
-  });
-
-  it('never shows the cue on a page that cannot scroll, or for a target out of reach', () => {
-    const flat = setup({ placement: 'below', canScroll: false });
-    vi.advanceTimersByTime(60_000);
-    expect(flat.plays).toEqual([]);
-    flat.controller.destroy();
-    const away = setup({ placement: 'away' });
-    vi.advanceTimersByTime(60_000);
-    expect(away.plays).toEqual([]);
   });
 
   it('clears every timer on destroy', () => {
@@ -154,5 +195,20 @@ describe('createNextStepController', () => {
     vi.advanceTimersByTime(6000);
     controller.destroy();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('visitedLast', () => {
+  it('moves the visited steps to the back and keeps both orders', () => {
+    expect(visitedLast(['projects', 'about', 'contact'], ['projects'])).toEqual([
+      'about',
+      'contact',
+      'projects',
+    ]);
+    expect(visitedLast(['a', 'b', 'c', 'd'], new Set(['c', 'a']))).toEqual(['b', 'd', 'a', 'c']);
+  });
+
+  it('keeps page order when nothing was visited', () => {
+    expect(visitedLast(['a', 'b'], [])).toEqual(['a', 'b']);
   });
 });
