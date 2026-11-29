@@ -61,6 +61,10 @@ export const NoLiveData: Story = {
     const header = canvasElement.querySelector('header')!.getBoundingClientRect();
     await expect(scene.getBoundingClientRect().top).toBeLessThan(header.bottom);
     await expect(canvas.getByRole('navigation', { name: content.next.label })).toBeInTheDocument();
+    // The page's own next step: the hand-off to Contact.
+    const step = canvasElement.querySelector('[data-next-step]');
+    await expect(step).toHaveAttribute('data-next-step', '1');
+    await expect(step).toHaveAttribute('href', '/contact');
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },
 };
