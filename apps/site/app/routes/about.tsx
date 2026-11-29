@@ -26,11 +26,12 @@ export const meta: Route.MetaFunction = ({ data }) =>
   pageMeta({ path: '/about', title: data?.content.title, description: data?.description });
 
 /**
- * The cyberware switch: a power-up or power-down timed to the transformation (or a quick one for a
- * swap of the stills), and a slightly longer pulse on phones. Both obey the header sound button.
+ * The cyberware switch is an ordinary button (the usual press click); as the look changes, a very
+ * small mechanical latch follows it, and a slightly longer pulse on phones. Both obey the header
+ * sound button.
  */
-const cyberwareSound = (on: boolean, animated: boolean) => {
-  siteCue(on ? 'cyberOn' : 'cyberOff', animated ? 1 : 0);
+const cyberwareSound = (on: boolean) => {
+  siteCue('latch', on ? 0 : 1);
   siteVibrate('strong');
 };
 

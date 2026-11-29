@@ -155,7 +155,7 @@ export interface AboutTemplateProps {
   currentRole?: CurrentRole | null;
   /**
    * The portrait's cyberware switch changed the look: `animated` while the transformation clip
-   * plays it, false for a swap of the stills. The route answers it with a sound.
+   * plays it, false for a swap of the stills. The route answers it with a small latch sound.
    */
   onCyberware?: (on: boolean, animated: boolean) => void;
 }
@@ -201,22 +201,19 @@ export function AboutTemplate({
             className="mt-30"
             aria-label={person.label}
             portrait={
-              // The switch has its own power-up and power-down sounds, so no plain click as well.
-              <div data-ui-sound="none" className="contents">
-                <Portrait
-                  normal={looks.normal}
-                  cyber={looks.cyber}
-                  toggleLabel={person.portrait.toggle.label}
-                  onLabel={person.portrait.toggle.on}
-                  offLabel={person.portrait.toggle.off}
-                  caption={person.portrait.caption}
-                  onLookChange={
-                    onCyberware
-                      ? (look, animated) => onCyberware(look === 'cyber', animated)
-                      : undefined
-                  }
-                />
-              </div>
+              <Portrait
+                normal={looks.normal}
+                cyber={looks.cyber}
+                toggleLabel={person.portrait.toggle.label}
+                onLabel={person.portrait.toggle.on}
+                offLabel={person.portrait.toggle.off}
+                caption={person.portrait.caption}
+                onLookChange={
+                  onCyberware
+                    ? (look, animated) => onCyberware(look === 'cyber', animated)
+                    : undefined
+                }
+              />
             }
             lead={lead ? renderParagraph(lead) : null}
             body={

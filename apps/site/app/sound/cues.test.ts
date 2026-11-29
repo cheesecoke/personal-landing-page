@@ -241,64 +241,43 @@ describe('the portal hum', () => {
   });
 });
 
-describe('the cyberware switch', () => {
-  /** Every voice's gain starts silent (at or after `start`) and ends at exactly zero, within `length`. */
-  const allClean = (ctx: RecordingContext, start: number, length: number) => {
-    for (const g of ctx.gains.slice(1).filter((v) => v.gain.events.length > 0)) {
-      const events = g.gain.events;
-      expect(events[0]![0]).toBe('set');
-      expect(events[0]![1]).toBe(0);
-      expect(events[0]![2]).toBeGreaterThanOrEqual(start);
-      const last = events.at(-1)!;
+describe('the cyberware latch', () => {
+  const voiceStarts = (ctx: RecordingContext) =>
+    ctx.gains.slice(1).map((g) => g.gain.events[0]![2]);
+
+  it.each([
+    [0, 'engaging: whirr, then the knock'],
+    [1, 'letting go: the knock, then the whirr'],
+  ] as const)('note %i, %s; no pitch sweep, nothing before the press has passed', (note, _what) => {
+    const { ctx, bus, voices } = setup();
+    bus.play('latch', note);
+    const r = CUE.latch;
+    // One knock (a sine), a whirr and a snap of noise. No pitch moves at all.
+    expect(ctx.oscs).toHaveLength(1);
+    expect(ctx.oscs[0]!.frequency.value).toBeCloseTo(138.59, 2);
+    for (const o of ctx.oscs) expect(o.frequency.events).toEqual([]);
+    for (const f of ctx.filters) expect(f.frequency.events).toEqual([]);
+    expect(ctx.sources).toHaveLength(2);
+    // It waits `delay` after the change, so it never lands on the press click (80 ms long).
+    expect(Math.min(...voiceStarts(ctx))).toBeCloseTo(10 + r.delay, 6);
+    expect(r.delay).toBeGreaterThanOrEqual(CUE.press.length);
+    // Every voice is clean, and all of it is over well inside half a second.
+    for (const v of voices()) {
+      const last = v.gain.events.at(-1)!;
       expect(last[0]).toBe('linear');
       expect(last[1]).toBe(0);
-      expect(last[2]).toBeLessThanOrEqual(start + length + 1e-9);
+      expect(last[2]).toBeLessThanOrEqual(10 + r.delay + r.length);
     }
-  };
-  const peak = (ctx: RecordingContext) =>
-    Math.max(
-      ...ctx.gains
-        .slice(1)
-        .flatMap((g) => g.gain.events.map((e) => (e[0] === 'cancel' ? 0 : e[1]))),
-    );
-
-  it("on: a power-up, a sawtooth rising C#3 to C#5 by the clip's change at 1 s, still by 3.4 s", () => {
-    const { ctx, bus } = setup();
-    bus.play('cyberOn', 1);
-    const saw = ctx.oscs.find((o) => o.type === 'sawtooth')!;
-    expect(saw.frequency.events).toEqual([
-      ['set', CUE.cyberOn.from, 10],
-      ['exp', CUE.cyberOn.to, 11],
-    ]);
-    expect(CUE.cyberOn.from).toBeCloseTo(138.59, 2);
-    expect(CUE.cyberOn.to).toBeCloseTo(554.37, 2);
-    // The filter opens with the rise: the "electric" part, with a crackle of noise under it.
-    expect(ctx.filters[0]!.frequency.events[1]).toEqual(['exp', 2800, 11]);
-    expect(ctx.sources).toHaveLength(1);
-    allClean(ctx, 10, CUE.cyberOn.length);
-    expect(peak(ctx)).toBeLessThanOrEqual(0.02);
+    expect(r.delay + r.length).toBeLessThan(0.5);
+    const [whirr, knock] = [voices()[0]!.gain.events[0]![2], voices()[1]!.gain.events[0]![2]];
+    if (note === 0) expect(whirr).toBeLessThan(knock);
+    else expect(knock).toBeLessThan(whirr);
+    // Letting go has the lower whirr.
+    expect(ctx.filters[0]!.frequency.value).toBe(note === 0 ? r.whirr.on : r.whirr.off);
   });
 
-  it('off: a power-down, falling C#5 to C#3 with a low thump where the clip changes', () => {
-    const { ctx, bus } = setup();
-    bus.play('cyberOff', 1);
-    const saw = ctx.oscs.find((o) => o.type === 'sawtooth')!;
-    expect(saw.frequency.events.at(-1)).toEqual(['exp', CUE.cyberOff.to, 14]);
-    const thump = ctx.oscs.find((o) => o.type === 'sine')!;
-    expect(thump.frequency.events[0]).toEqual(['set', CUE.cyberOff.thump.from, 13.8]);
-    expect(thump.frequency.events[1]![1]).toBeCloseTo(69.3, 1);
-    allClean(ctx, 10, CUE.cyberOff.length);
-    expect(peak(ctx)).toBeLessThanOrEqual(0.03);
+  it('is quieter than the press click', () => {
+    const r = CUE.latch;
+    expect(Math.max(r.whirr.peak, r.knock.peak, r.snap.peak)).toBeLessThan(CUE.press.peak);
   });
-
-  it.each(['cyberOn', 'cyberOff'] as const)(
-    '%s without the clip (a swap of the stills): the same cue in about half a second',
-    (name) => {
-      const { ctx, bus } = setup();
-      bus.play(name);
-      allClean(ctx, 10, CUE.quickSwitch);
-      const ends = ctx.oscs.map((o) => o.stopped);
-      expect(Math.max(...ends)).toBeLessThanOrEqual(10 + CUE.quickSwitch + 0.03);
-    },
-  );
 });
