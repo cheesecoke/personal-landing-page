@@ -60,10 +60,21 @@ export interface PortraitProps {
   className?: string;
 }
 
+const idleClip = (look: PortraitLookName): PortraitClipName =>
+  look === 'normal' ? 'normalIdle' : 'cyberIdle';
+
+/** The clips a hover or a click on the switch plays next: the look's glance and transformation. */
+const reachClips = (look: PortraitLookName): PortraitClipName[] =>
+  look === 'normal' ? ['normalGlance', 'toCyber'] : ['cyberGlance', 'toNormal'];
+
+const withClips = (current: ReadonlySet<PortraitClipName>, names: PortraitClipName[]) =>
+  names.every((name) => current.has(name)) ? current : new Set([...current, ...names]);
+
 /**
  * The portrait with a Cyberware switch. Hovering the switch makes him glance at it; clicking it
- * plays the transformation. The clips load only when the portrait comes near the viewport, over
- * the stills. With reduced motion there is no video: the switch swaps the stills.
+ * plays the transformation. Nothing but the stills loads until the portrait comes near the
+ * viewport; then only the idle loop does, and the other clips wait until they are about to play.
+ * With reduced motion there is no video: the switch swaps the stills.
  */
 export function Portrait({
   normal,
@@ -109,6 +120,11 @@ export function Portrait({
   const cyberTiming = cyber.clips?.glanceTiming;
   const motion = Boolean(sources) && !reduced && near;
 
+  // Only the idle loop for the look loads up front. The glance and the transformation load when a
+  // visitor reaches for the switch, and the other look's idle loop as the transformation starts.
+  const [warm, setWarm] = useState<ReadonlySet<PortraitClipName>>(() => new Set([idleClip(look)]));
+  const reach = () => setWarm((current) => withClips(current, reachClips(lookRef.current)));
+
   // Load the clips the first time the portrait comes near the viewport.
   useEffect(() => {
     const frame = frameRef.current;
@@ -132,6 +148,7 @@ export function Portrait({
       timing: { normal: normalTiming, cyber: cyberTiming },
       clickRate,
       onLook: (next, animated) => {
+        if (animated) setWarm((current) => withClips(current, [idleClip(next)]));
         setLook(next);
         onLookChangeRef.current?.(next, animated);
       },
@@ -166,7 +183,10 @@ export function Portrait({
       onLookChange?.(next, false);
     }
   };
-  const enter = () => controllerRef.current?.enter();
+  const enter = () => {
+    reach();
+    controllerRef.current?.enter();
+  };
   const leave = () => controllerRef.current?.leave();
 
   const on = look === 'cyber';
@@ -177,6 +197,8 @@ export function Portrait({
         className={styles.frame}
         data-cyber={on ? 'on' : 'off'}
         data-still={motion ? 'off' : 'on'}
+        // The pointer over the portrait is a hand on its way to the switch.
+        onPointerEnter={reach}
       >
         <div role="img" aria-label={on ? cyber.alt : normal.alt} className={styles.stage}>
           <img
@@ -212,7 +234,7 @@ export function Portrait({
                   poster={
                     (name.startsWith('cyber') || name === 'toNormal' ? cyber : normal).still.src
                   }
-                  preload="auto"
+                  preload={warm.has(name) ? 'auto' : 'none'}
                   muted
                   playsInline
                   aria-hidden="true"
