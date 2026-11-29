@@ -44,6 +44,10 @@ export function toIndexGroups(
   fresh: ProjectsFresh = {},
   live: ProjectsLive = {},
 ): ProjectIndexGroup[] {
+  // The page's first next step: the first project with a page, at the top of the index.
+  const first = index.groups
+    .flatMap((group) => group.rows)
+    .find((row) => !nameOnly.has(row.id) && row.href);
   return index.groups.map((group) => ({
     title: group.title,
     rows: group.rows.map((row) => {
@@ -60,6 +64,7 @@ export function toIndexGroups(
         href: row.href,
         fresh: fresh[row.id] ?? null,
         reserveMarker: live.reserve?.includes(row.id) ?? false,
+        nextStep: row === first ? 1 : undefined,
       };
     }),
   }));

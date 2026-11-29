@@ -43,6 +43,10 @@ export const NoLiveData: Story = {
     await userEvent.click(row);
     await expect(row).toHaveAttribute('aria-expanded', 'true');
     await expect(canvasElement.textContent).not.toContain('[CONFIRM');
+    // The page's own next step: its hand-off.
+    const step = canvasElement.querySelector('[data-next-step]');
+    await expect(step).toHaveAttribute('data-next-step', '1');
+    await expect(step).toHaveAttribute('href', '/contact');
   },
 };
 

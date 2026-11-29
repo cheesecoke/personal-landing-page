@@ -13,6 +13,11 @@
   position: relative;
 }
 
+/* A quiet arrow (in the label colour) also lights while it is forward. */
+.lit {
+  --next-step-reach: 6px;
+}
+
 .reachLong {
   --next-step-reach: 9px;
 }
@@ -64,6 +69,10 @@
 
   :root:not([data-motion='reduce']) .target[data-next-step-hint='play'] .arrow {
     animation: next-step-arrow var(--duration-hint) var(--ease-standard) 1;
+  }
+
+  :root:not([data-motion='reduce']) .lit[data-next-step-hint='play'] .arrow {
+    animation-name: next-step-arrow-lit;
   }
 
   :root:not([data-motion='reduce']) .edge[data-next-step-hint='play']::after {
@@ -134,5 +143,23 @@
   100% {
     opacity: 0;
     transform: scaleX(1);
+  }
+}
+
+/* The same reach, the arrow taking the Signal colour while it is forward (a quiet, label-coloured arrow). */
+@keyframes next-step-arrow-lit {
+  0%,
+  42% {
+    transform: none;
+  }
+
+  62%,
+  70% {
+    color: var(--accent-signal);
+    transform: translateX(var(--next-step-reach));
+  }
+
+  100% {
+    transform: none;
   }
 }

@@ -36,19 +36,22 @@ const ringedLinks = shellLinks.map((link) =>
 /** The header nav's items: with the release ring after Projects while a release is new. */
 export const navLinks = (releaseRing: boolean) => (releaseRing ? ringedLinks : shellLinks);
 
+/** About, then Contact, after the page's own step: the way on from the work. */
+const toAboutThenContact = { '/about': 2, '/contact': 3 } as const;
+
 /**
  * The header links that are a page's next steps, by `href`, with their place in the page's order.
- * The page's own step (its main action) is first; these follow. Keyed by the page's nav item.
+ * The page's own step (its main action) is first; these follow.
  */
-const headerSteps: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  '/': { '/about': 2, '/contact': 3 },
-};
-
-/** The header links that are this page's next steps (none for pages without a row). */
-export const navSteps = (pathname: string) => {
-  const item = currentNavHref(pathname);
-  return item === undefined ? undefined : headerSteps[item];
-};
+export function navSteps(pathname: string): Readonly<Record<string, number>> | undefined {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (path === '/' || path === '') return toAboutThenContact;
+  // Projects, every project page and the job page.
+  if (path === '/projects' || path.startsWith('/projects/') || path.startsWith('/work/')) {
+    return toAboutThenContact;
+  }
+  return undefined;
+}
 
 /**
  * Which nav item a URL belongs to: Home for `/`, Projects for every project page, About for the
