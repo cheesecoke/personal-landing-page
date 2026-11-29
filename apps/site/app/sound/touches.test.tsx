@@ -161,6 +161,19 @@ describe('the portal hum', () => {
     expect(bus.play).not.toHaveBeenCalled();
   });
 
+  it('keeps humming when something else on the page is left or loses focus', () => {
+    const { over, out, $, bus } = setup();
+    over('portal');
+    // The pointer crossing other elements (a layout shift under a still cursor does this), and
+    // focus leaving another control: neither is the portal being left.
+    out('a', 'b');
+    $('btn').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    expect(bus.hum).toHaveBeenCalledTimes(1);
+    expect(bus.hum).toHaveBeenLastCalledWith(true);
+    out('portal', 'btn');
+    expect(bus.hum).toHaveBeenLastCalledWith(false);
+  });
+
   it('falls away when the tab is hidden', () => {
     const { over, bus } = setup();
     over('portal');
