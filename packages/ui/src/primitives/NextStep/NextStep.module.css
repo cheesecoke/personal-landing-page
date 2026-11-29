@@ -37,9 +37,10 @@
 }
 
 /*
- * For a link with no arrow and a tall box (a header link): a light that draws in under the word
- * itself, left to right, holds and fades, so it reads as pointing at the word, not as part of the
- * header's line. `--next-step-inset` is the link's side padding.
+ * For a link with no arrow and a tall box (a header link): the word eases into a brighter, bolder
+ * state and back, while a light draws in under it, left to right, holds and fades, so it reads as
+ * pointing at the word, not as part of the header's line. `--next-step-inset` is the link's side
+ * padding.
  */
 .underline::after {
   position: absolute;
@@ -63,6 +64,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduce']) .underline[data-next-step-hint='play'] {
+    animation: next-step-word var(--duration-hint) var(--ease-standard) 1;
+  }
+
   :root:not([data-motion='reduce']) .underline[data-next-step-hint='play']::after {
     animation: next-step-underline var(--duration-hint) var(--ease-standard) 1;
   }
@@ -161,5 +166,19 @@
 
   100% {
     transform: none;
+  }
+}
+
+/*
+ * The word steps forward: the primary text colour and a faux bold (a hairline shadow in its own
+ * colour), so the word reads heavier without its width changing and the header never reflows.
+ */
+@keyframes next-step-word {
+  35%,
+  70% {
+    color: var(--text-primary);
+    text-shadow:
+      0.4px 0 0 currentcolor,
+      -0.15px 0 0 currentcolor;
   }
 }
