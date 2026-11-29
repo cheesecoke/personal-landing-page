@@ -2,7 +2,7 @@ import type { ElementType } from 'react';
 
 import { ArrowIcon } from '../ArrowIcon/ArrowIcon';
 import { cx } from '../cx';
-import styles from '../NextStep/NextStep.module.css';
+import { nextStepAttr, nextStepClass, type NextStepOrder } from '../NextStep/nextStep';
 import type { PolymorphicProps } from '../polymorphic';
 
 export type TextLinkSize = 'link' | 'body' | 'lead';
@@ -31,10 +31,11 @@ interface TextLinkOwnProps {
    */
   inline?: boolean;
   /**
-   * This is the page's next step: when the visitor rests, its arrow eases forward and back, once
-   * (`NextStepHint` decides when). One per page. Not for inline links.
+   * One of the page's next steps: `true`, or its place in the page's order. When the visitor
+   * rests its arrow eases forward and back, once (`NextStepHint` decides when). Not for inline
+   * links.
    */
-  nextStep?: boolean;
+  nextStep?: NextStepOrder;
 }
 
 export type TextLinkProps<E extends ElementType = 'a'> = PolymorphicProps<E, TextLinkOwnProps>;
@@ -46,12 +47,13 @@ export function TextLink<E extends ElementType = 'a'>({
   tone = 'primary',
   arrow = 'sm',
   inline = false,
-  nextStep = false,
+  nextStep,
   className,
   children,
   ...rest
 }: TextLinkProps<E>) {
   const Component: ElementType = as ?? 'a';
+  const step = nextStepAttr(nextStep);
 
   if (inline) {
     return (
@@ -75,10 +77,10 @@ export function TextLink<E extends ElementType = 'a'>({
         'motion-ok:transition-colors motion-ok:duration-hover motion-ok:ease-[ease]',
         sizes[size],
         tones[tone],
-        nextStep && styles.target,
+        step !== undefined && nextStepClass.target,
         className as string | undefined,
       )}
-      data-next-step={nextStep ? '' : undefined}
+      data-next-step={step}
       {...rest}
     >
       {children}
@@ -90,7 +92,7 @@ export function TextLink<E extends ElementType = 'a'>({
             arrow === 'sm'
               ? 'group-hover/link:translate-x-1.5 group-focus-visible/link:translate-x-1.5'
               : 'group-hover/link:translate-x-1 group-focus-visible/link:translate-x-1',
-            nextStep && styles.arrow,
+            step !== undefined && nextStepClass.arrow,
           )}
         />
       ) : null}

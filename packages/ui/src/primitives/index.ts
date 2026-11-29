@@ -19,6 +19,7 @@ export {
   type TextLinkTone,
 } from './TextLink/TextLink';
 export { HandoffLink, type HandoffLinkProps, type HandoffVariant } from './HandoffLink/HandoffLink';
+export { nextStepAttr, nextStepClass, type NextStepOrder } from './NextStep/nextStep';
 
 export { StatusDot, type Status, type StatusDotProps } from './StatusDot/StatusDot';
 export { Hairline, type HairlineProps, type HairlineTone } from './Hairline/Hairline';

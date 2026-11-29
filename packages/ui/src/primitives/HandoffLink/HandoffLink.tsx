@@ -3,7 +3,7 @@ import type { ElementType, ReactNode } from 'react';
 import { ArrowIcon, type ArrowSize } from '../ArrowIcon/ArrowIcon';
 import { cx } from '../cx';
 import { Label } from '../Label/Label';
-import styles from '../NextStep/NextStep.module.css';
+import { nextStepAttr, nextStepClass, type NextStepOrder } from '../NextStep/nextStep';
 import type { PolymorphicProps } from '../polymorphic';
 
 /**
@@ -32,10 +32,11 @@ interface HandoffLinkOwnProps {
   /** Classes for the wrapper around the label and the link. */
   wrapperClassName?: string;
   /**
-   * This is the page's next step: when the visitor rests, the long arrow eases forward and a light
-   * runs under the link, once (`NextStepHint` decides when). One per page.
+   * One of the page's next steps: `true`, or its place in the page's order. When the visitor
+   * rests the long arrow eases forward and a light runs under the link, once (`NextStepHint`
+   * decides when).
    */
-  nextStep?: boolean;
+  nextStep?: NextStepOrder;
 }
 
 export type HandoffLinkProps<E extends ElementType = 'a'> = PolymorphicProps<
@@ -52,12 +53,13 @@ export function HandoffLink<E extends ElementType = 'a'>({
   label,
   variant = 'page',
   wrapperClassName,
-  nextStep = false,
+  nextStep,
   className,
   children,
   ...rest
 }: HandoffLinkProps<E>) {
   const Component: ElementType = as ?? 'a';
+  const step = nextStepAttr(nextStep);
   return (
     <div className={cx('flex min-w-0 flex-col gap-3', wrapperClassName)}>
       {label ? <Label as="p">{label}</Label> : null}
@@ -65,12 +67,12 @@ export function HandoffLink<E extends ElementType = 'a'>({
         className={cx(
           'group/link inline-flex min-h-touch flex-wrap items-center gap-x-5 gap-y-2 self-start no-underline',
           links[variant],
-          nextStep && styles.target,
-          nextStep && styles.edge,
-          nextStep && styles.reachLong,
+          step !== undefined && nextStepClass.target,
+          step !== undefined && nextStepClass.edge,
+          step !== undefined && nextStepClass.reachLong,
           className as string | undefined,
         )}
-        data-next-step={nextStep ? '' : undefined}
+        data-next-step={step}
         {...rest}
       >
         {children}
@@ -80,7 +82,7 @@ export function HandoffLink<E extends ElementType = 'a'>({
             'group-hover/link:translate-x-1.5 group-focus-visible/link:translate-x-1.5',
             'motion-ok:transition-transform motion-ok:duration-arrow motion-ok:ease-out',
             variant === 'home' && 'text-signal',
-            nextStep && styles.arrow,
+            step !== undefined && nextStepClass.arrow,
           )}
         />
       </Component>
