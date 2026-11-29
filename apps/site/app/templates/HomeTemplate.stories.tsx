@@ -103,8 +103,8 @@ export const NoLiveData: Story = {
 };
 
 /**
- * One next step on the page: the hero's main action, toward Projects. When the visitor rests for
- * six seconds its arrow eases forward under a light (stories for the timing are in
+ * The page's own next step: the hero's main action, toward Projects, first in the walk. The shell
+ * adds About and Contact in the header and runs the hint (stories for the timing are in
  * Layout/NextStepHint).
  */
 export const NextStep: Story = {
@@ -114,10 +114,7 @@ export const NextStep: Story = {
     const primary = parsed.hero.actions.find((action) => action.variant === 'primary')!;
     await expect(targets[0]).toBe(within(canvasElement).getByRole('link', { name: primary.label }));
     await expect(targets[0]).toHaveAttribute('href', primary.href);
-    await expect(canvasElement.querySelector('[data-next-step-cue]')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
+    await expect(targets[0]).toHaveAttribute('data-next-step', '1');
   },
 };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { pagePaths } from '../paths';
-import { currentNavHref, formatLastUpdate, navLinks, shellLinks } from './site';
+import { currentNavHref, formatLastUpdate, navLinks, navSteps, shellLinks } from './site';
 
 describe('currentNavHref', () => {
   it('maps every page to its nav item', () => {
@@ -55,5 +55,16 @@ describe('navLinks', () => {
     expect(navLinks(false)).toBe(shellLinks);
     const ringed = navLinks(true).filter((link) => 'ring' in link);
     expect(ringed.map((link) => link.href)).toEqual(['/projects']);
+  });
+});
+
+describe('navSteps', () => {
+  it("marks About and Contact in the header as Home's second and third steps", () => {
+    expect(navSteps('/')).toEqual({ '/about': 2, '/contact': 3 });
+  });
+
+  it('marks no header links where the route has none yet', () => {
+    expect(navSteps('/nope')).toBeUndefined();
+    expect(navSteps('/contact')).toBeUndefined();
   });
 });
