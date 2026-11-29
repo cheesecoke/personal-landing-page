@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { Thread, ThreadColumn, ThreadNode } from '../../../layout';
 import {
@@ -6,9 +6,11 @@ import {
   cx,
   Heading,
   Label,
+  nextStepAttr,
   Picture,
   PortalSpiral,
   Text,
+  type NextStepOrder,
   type PictureSource,
 } from '../../../primitives';
 import styles from './ContactDoor.module.css';
@@ -80,6 +82,11 @@ export interface ContactDoorProps {
    * it the portal is decoration, hidden from assistive technology.
    */
   portal?: ContactDoorPortal;
+  /**
+   * The portal (with `portal`) is one of the page's next steps: its place in the page's order
+   * (`true` is 1). When it hints, the spiral speeds up as on hover, holds, and settles back.
+   */
+  nextStep?: NextStepOrder;
   className?: string;
 }
 
@@ -89,7 +96,8 @@ const percent = (value: number, total: number) => `${((value / total) * 100).toF
  * The Contact page: the title, a line and the links, with the portal beside them: a rendered ring
  * with the spiral turning in its opening, faster while the pointer is over it. With `portal`, the
  * opening is a button (the spiral speeds up on its hover and focus) that opens a small "Enter?"
- * dialog; the render itself stays decoration. The thread does not
+ * dialog; the render itself stays decoration. As a next step (`nextStep`) the spiral also wakes
+ * while the hint plays. The thread does not
  * stop at the foot of the page: it turns along the floor and plugs into the portal's power unit.
  * Place it straight inside the page `Container`; it brings its own thread column.
  */
@@ -102,13 +110,28 @@ export function ContactDoor({
   scene = portalScene,
   thread = true,
   portal,
+  nextStep,
   className,
 }: ContactDoorProps) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [hinted, setHinted] = useState(false);
   const portalButton = useRef<HTMLButtonElement>(null);
-  const active = hover || focus || asking;
+  const active = hover || focus || asking || hinted;
+  const step = portal ? nextStepAttr(nextStep) : undefined;
+
+  // The next-step hint plays by setting `data-next-step-hint` on the button: wake the spiral for
+  // as long as it is set, as a hover would.
+  useEffect(() => {
+    const button = portalButton.current;
+    if (!button || step === undefined) return;
+    const observer = new MutationObserver(() =>
+      setHinted(button.getAttribute('data-next-step-hint') === 'play'),
+    );
+    observer.observe(button, { attributes: true, attributeFilter: ['data-next-step-hint'] });
+    return () => observer.disconnect();
+  }, [step]);
   const { width, height, opening, plug } = scene;
   // The scene's numbers, as fractions of the render, for the layout to size and place from.
   const sceneVars = {
@@ -213,6 +236,7 @@ export function ContactDoor({
                 aria-label={portal.label}
                 aria-haspopup="dialog"
                 data-contact-portal=""
+                data-next-step={step}
                 className={styles.portal}
                 style={portalBox}
                 onPointerEnter={() => setHover(true)}
