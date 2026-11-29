@@ -169,16 +169,16 @@
         }
       },
       "clips": {
-        "normalIdle": { "src": "/media/portrait/normal-idle.mp4", "width": 864, "height": 1080 },
-        "cyberIdle": { "src": "/media/portrait/cyber-idle.mp4", "width": 864, "height": 1080 },
+        "normalIdle": { "src": "/media/portrait/normal-idle.mp4", "width": 800, "height": 1000 },
+        "cyberIdle": { "src": "/media/portrait/cyber-idle.mp4", "width": 800, "height": 1000 },
         "normalGlance": {
           "src": "/media/portrait/normal-glance.mp4",
-          "width": 864,
-          "height": 1080
+          "width": 800,
+          "height": 1000
         },
-        "cyberGlance": { "src": "/media/portrait/cyber-glance.mp4", "width": 864, "height": 1080 },
-        "toCyber": { "src": "/media/portrait/to-cyber.mp4", "width": 864, "height": 1080 },
-        "toNormal": { "src": "/media/portrait/to-normal.mp4", "width": 864, "height": 1080 }
+        "cyberGlance": { "src": "/media/portrait/cyber-glance.mp4", "width": 800, "height": 1000 },
+        "toCyber": { "src": "/media/portrait/to-cyber.mp4", "width": 800, "height": 1000 },
+        "toNormal": { "src": "/media/portrait/to-normal.mp4", "width": 800, "height": 1000 }
       },
       "glance": {
         "normal": { "start": 0.79, "hold": 3.2, "up": 3.2 },
