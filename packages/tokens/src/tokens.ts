@@ -303,9 +303,9 @@ export type FreshKind = keyof typeof fresh.life;
  */
 export const nudge = {
   /** No pointer, key, wheel, scroll or touch for this long counts as resting. */
-  idle: 6000,
+  idle: 4000,
   /** While the visitor keeps resting: from the end of one step's hint to the start of the next. */
-  gap: 6000,
+  gap: 4000,
   /** No scroll for this long before the scroll cue may play. */
   cueQuiet: 12000,
   /** How much of a step's height must be on screen for the in-place hint. */
