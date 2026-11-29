@@ -51,6 +51,26 @@ const endsAtCurrent = async (root: HTMLElement) => {
   });
 };
 
+/**
+ * Clicks `button`, then waits for the line's width transition to start and to finish (and any that
+ * replace it), and checks where it ended. Event-driven, not polled: a polled check has a fixed time
+ * budget, and the transition (the nav duration) plus slow frames on a busy machine can outlast it.
+ */
+const travelTo = async (root: HTMLElement, button: HTMLElement) => {
+  const line = timeline(root);
+  const started = new Promise<void>((resolve) =>
+    line.addEventListener('transitionrun', () => resolve(), { once: true }),
+  );
+  await userEvent.click(button);
+  await started;
+  while (line.getAnimations().length > 0) await settled(line);
+  const current = root.querySelector('[aria-current="page"]')!;
+  const target = current.hasAttribute('data-nav-item') ? current : current.parentElement!;
+  await expect(
+    Math.abs(line.getBoundingClientRect().width - centreOf(root, target)),
+  ).toBeLessThanOrEqual(0.5);
+};
+
 /** Home: the line runs to the centre of the name. */
 export const Home: Story = { play: ({ canvasElement }) => endsAtCurrent(canvasElement) };
 
@@ -130,8 +150,7 @@ export const Travel: Story = {
       expect(getComputedStyle(timeline(canvasElement)).transitionProperty).toBe('width'),
     );
     for (const name of ['Go to Contact', 'Go to About', 'Go to Projects', 'Go to Home']) {
-      await userEvent.click(canvas.getByRole('button', { name }));
-      await endsAtCurrent(canvasElement);
+      await travelTo(canvasElement, canvas.getByRole('button', { name }));
     }
   },
 };
