@@ -13,7 +13,8 @@ export const nextStepAttr = (step: NextStepOrder | undefined): string | undefine
 /**
  * The hint's classes, for a step that is not one of the primitives (a header link): `target` on
  * the step, `edge` for the light running under its edge, `underline` for a light drawing in under
- * its word (a tall link without an arrow), `arrow` on an arrow inside it.
+ * its word (a tall link without an arrow), `arrow` on an arrow inside it, `lit` to light a quiet
+ * arrow while it is forward.
  */
 export const nextStepClass = {
   target: styles.target,
@@ -21,4 +22,5 @@ export const nextStepClass = {
   underline: styles.underline,
   arrow: styles.arrow,
   reachLong: styles.reachLong,
+  lit: styles.lit,
 } as const;
