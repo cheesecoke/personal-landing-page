@@ -6,7 +6,7 @@ import { SiteNav } from '../SiteNav/SiteNav';
 import { NextStepHint } from './NextStepHint';
 
 /*
- * Stories rest for `IDLE` ms instead of six seconds (`debugIdleMs`, stories only): each play lasts
+ * Stories rest for `IDLE` ms instead of four seconds (`debugIdleMs`, stories only): each play lasts
  * IDLE and the next step comes IDLE after it, so the tests run in about a second.
  */
 const IDLE = 250;
@@ -60,7 +60,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** As shipped: rest six seconds and the primary action's arrow eases forward under a light. */
+/** As shipped: rest four seconds and the primary action's arrow eases forward under a light. */
 export const Default: Story = { args: { debugIdleMs: undefined } };
 
 /** After a rest the marked action plays its hint once, then rests. */

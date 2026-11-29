@@ -4,7 +4,7 @@ import styles from './NextStepHint.module.css';
 
 export interface NextStepHintProps {
   /**
-   * Stories and tests only: rest this long (ms) instead of the token's six seconds. The gap
+   * Stories and tests only: rest this long (ms) instead of the token's four seconds. The gap
    * between steps and the play lengths scale with it. The site never passes it.
    */
   debugIdleMs?: number;
@@ -24,8 +24,8 @@ export interface NextStepHintProps {
 /**
  * The page's next steps, hinted in order when the visitor rests. Mark the actions with `nextStep`
  * (Button, HandoffLink, TextLink; `nextSteps` on SiteNav for header links) and render this once,
- * in the shell. After about six seconds without a pointer, key, wheel, scroll or touch, the first
- * step plays its hint; while the visitor keeps resting the next follows six seconds after it ends.
+ * in the shell. After about four seconds without a pointer, key, wheel, scroll or touch, the first
+ * step plays its hint; while the visitor keeps resting the next follows four seconds after it ends.
  * Each step hints once, then the page is quiet. Hovering, focusing or using a step takes it out of
  * the walk. Steps to a page already visited this session go last.
  *
