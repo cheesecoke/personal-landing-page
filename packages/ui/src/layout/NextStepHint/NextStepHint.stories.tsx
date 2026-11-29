@@ -423,3 +423,40 @@ export const HeaderStepsOnPhone: Story = {
     await expect(order).toEqual(['See the projects']);
   },
 };
+
+/**
+ * One step per destination: a hand-off to Contact (1) with Contact also marked in the header (3).
+ * The header's Contact is left out; the walk is the hand-off, then About.
+ */
+export const OneStepPerDestination: Story = {
+  ...HeaderSteps,
+  render: (args) => (
+    <>
+      <SiteNav
+        name="Chase Cole"
+        label="Site"
+        menu={{ open: 'Menu', close: 'Close', home: 'Home' }}
+        items={[
+          { label: 'Projects', href: '/projects' },
+          { label: 'About', href: '/about' },
+          { label: 'Contact', href: '/contact' },
+        ]}
+        current="/about"
+        nextSteps={{ '/about': 2, '/contact': 3 }}
+      />
+      <div className="p-6">
+        <HandoffLink href="/contact" label="Next" variant="project" nextStep={1}>
+          Get in touch
+        </HandoffLink>
+      </div>
+      <NextStepHint {...args} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const order = recordOrder(canvasElement);
+    await ready(canvasElement);
+    await waitFor(() => expect(order).toEqual(['Get in touch', 'About']), { timeout: IDLE * 10 });
+    await pause(IDLE * 8);
+    await expect(order).toEqual(['Get in touch', 'About']);
+  },
+};
