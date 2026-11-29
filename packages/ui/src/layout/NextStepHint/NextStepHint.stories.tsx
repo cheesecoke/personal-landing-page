@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button, HandoffLink, TextLink } from '../../primitives';
+import { SiteNav } from '../SiteNav/SiteNav';
 import { NextStepHint } from './NextStepHint';
 
 /*
@@ -323,5 +324,102 @@ export const OnTextLink: Story = {
     await waitFor(() => expect(link).toHaveAttribute('data-next-step-hint', 'play'), {
       timeout: IDLE * 6,
     });
+  },
+};
+
+/** A page like Home: its own action first, then two header links, in the order the marks give. */
+function HeaderAndPage(args: { debugIdleMs?: number }) {
+  return (
+    <>
+      <SiteNav
+        name="Chase Cole"
+        label="Site"
+        menu={{ open: 'Menu', close: 'Close', home: 'Home' }}
+        items={[
+          { label: 'Projects', href: '/projects' },
+          { label: 'About', href: '/about' },
+          { label: 'Contact', href: '/contact' },
+        ]}
+        current="/"
+        nextSteps={{ '/about': 2, '/contact': 3 }}
+      />
+      <div className="p-6">
+        <Button href="/projects" arrow nextStep={1}>
+          See the projects
+        </Button>
+      </div>
+      <NextStepHint {...args} />
+    </>
+  );
+}
+
+/** Records the order steps hint in, by link text. */
+function recordOrder(canvasElement: HTMLElement) {
+  const order: string[] = [];
+  for (const step of canvasElement.querySelectorAll('[data-next-step]')) {
+    new MutationObserver(() => {
+      if (step.getAttribute('data-next-step-hint') === 'play') order.push(step.textContent ?? '');
+    }).observe(step, { attributes: true, attributeFilter: ['data-next-step-hint'] });
+  }
+  return order;
+}
+
+const VISITED = 'cwc-visited';
+const setVisited = (paths: string[] | null) => {
+  try {
+    if (paths) sessionStorage.setItem(VISITED, JSON.stringify(paths));
+    else sessionStorage.removeItem(VISITED);
+  } catch {
+    // No storage in this browser: the stories below still run in page order.
+  }
+};
+
+/**
+ * The page's action, then About and Contact in the header: the order comes from the marks (1, 2,
+ * 3), not from where they sit on the page.
+ */
+export const HeaderSteps: Story = {
+  parameters: { layout: 'fullscreen' },
+  globals: { viewport: { value: 'desktop' } },
+  render: (args) => <HeaderAndPage {...args} />,
+  beforeEach: () => {
+    setVisited(null);
+    return () => setVisited(null);
+  },
+  play: async ({ canvasElement }) => {
+    const order = recordOrder(canvasElement);
+    await ready(canvasElement);
+    await waitFor(() => expect(order).toEqual(['See the projects', 'About', 'Contact']), {
+      timeout: IDLE * 14,
+    });
+  },
+};
+
+/** A destination already visited this session goes to the back of the walk. */
+export const VisitedGoLast: Story = {
+  ...HeaderSteps,
+  beforeEach: () => {
+    setVisited(['/about']);
+    return () => setVisited(null);
+  },
+  play: async ({ canvasElement }) => {
+    const order = recordOrder(canvasElement);
+    await ready(canvasElement);
+    await waitFor(() => expect(order).toEqual(['See the projects', 'Contact', 'About']), {
+      timeout: IDLE * 14,
+    });
+  },
+};
+
+/** On a phone the header links sit in the closed menu: they are passed over, and only the page's own action hints. */
+export const HeaderStepsOnPhone: Story = {
+  ...HeaderSteps,
+  globals: { viewport: { value: 'phone' } },
+  play: async ({ canvasElement }) => {
+    const order = recordOrder(canvasElement);
+    await ready(canvasElement);
+    await waitFor(() => expect(order).toEqual(['See the projects']), { timeout: IDLE * 6 });
+    await pause(IDLE * 10);
+    await expect(order).toEqual(['See the projects']);
   },
 };

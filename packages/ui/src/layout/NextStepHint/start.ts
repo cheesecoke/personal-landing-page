@@ -7,6 +7,7 @@ import { duration, nudge } from '@cwc/tokens';
 
 import {
   createNextStepController,
+  visitedLast,
   type NextStepEnv,
   type NextStepPlacement,
   type NextStepTimings,
@@ -48,11 +49,45 @@ function placementOf(target: HTMLElement | null): NextStepPlacement {
   return rect.top > 0 ? 'below' : 'away';
 }
 
+const VISITED_KEY = 'cwc-visited';
+
+/** A path as the visited list keeps it: no trailing slash, no query or hash. */
+const pathOf = (href: string) => {
+  const path = new URL(href, location.href).pathname;
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+};
+
+/**
+ * Notes this page in the session's visited list and returns the list. Without storage (private
+ * windows, blocked site data) it is this page alone.
+ */
+function visitPage(): Set<string> {
+  const visited = new Set([pathOf(location.href)]);
+  try {
+    const stored: unknown = JSON.parse(sessionStorage.getItem(VISITED_KEY) ?? '[]');
+    if (Array.isArray(stored)) for (const path of stored) visited.add(String(path));
+    sessionStorage.setItem(VISITED_KEY, JSON.stringify([...visited]));
+  } catch {
+    // No storage: every step keeps its place.
+  }
+  return visited;
+}
+
 /** Starts the hint on the page; returns the clean-up. `cue` is the scroll cue's element. */
 export function startNextStepHint(cue: HTMLElement, debugIdleMs?: number): () => void {
-  // The steps in page order; a step's id is its place in that order.
-  const targets = [...document.querySelectorAll<HTMLElement>(TARGET)];
+  const visited = visitPage();
+  // The steps by their place (`data-next-step`), equal places in page order (the sort is stable).
+  // A step's id is its index here.
+  const targets = [...document.querySelectorAll<HTMLElement>(TARGET)].sort(
+    (a, b) => Number(a.dataset.nextStep) - Number(b.dataset.nextStep),
+  );
   const idOf = (element: Element | null) => String(targets.indexOf(element as HTMLElement));
+  const ids = targets.map((_, index) => String(index));
+  // Steps to a page already seen this session go to the back.
+  const seen = ids.filter((id) => {
+    const href = targets[Number(id)]!.getAttribute('href');
+    return href !== null && visited.has(pathOf(href));
+  });
   const target = (step: string) => targets[Number(step)] ?? null;
   const env: NextStepEnv = {
     canHint: welcome,
@@ -78,7 +113,7 @@ export function startNextStepHint(cue: HTMLElement, debugIdleMs?: number): () =>
   const controller = createNextStepController(
     env,
     timingsFor(debugIdleMs),
-    targets.map((_, index) => String(index)),
+    visitedLast(ids, seen),
     document.hidden,
   );
 
