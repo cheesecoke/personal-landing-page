@@ -37,6 +37,20 @@ const ringedLinks = shellLinks.map((link) =>
 export const navLinks = (releaseRing: boolean) => (releaseRing ? ringedLinks : shellLinks);
 
 /**
+ * The header links that are a page's next steps, by `href`, with their place in the page's order.
+ * The page's own step (its main action) is first; these follow. Keyed by the page's nav item.
+ */
+const headerSteps: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  '/': { '/about': 2, '/contact': 3 },
+};
+
+/** The header links that are this page's next steps (none for pages without a row). */
+export const navSteps = (pathname: string) => {
+  const item = currentNavHref(pathname);
+  return item === undefined ? undefined : headerSteps[item];
+};
+
+/**
  * Which nav item a URL belongs to: Home for `/`, Projects for every project page, About for the
  * job page (it is reached from About, as its breadcrumb says), the item itself for About, Beyond
  * and Contact. Anything else (the 404 page) has none.

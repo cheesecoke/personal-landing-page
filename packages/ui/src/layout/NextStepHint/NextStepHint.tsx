@@ -4,28 +4,35 @@ import styles from './NextStepHint.module.css';
 
 export interface NextStepHintProps {
   /**
-   * Stories and tests only: rest this long (ms) instead of the token's six seconds. Repeats and
-   * play lengths scale with it. The site never passes it.
+   * Stories and tests only: rest this long (ms) instead of the token's six seconds. The gap
+   * between steps and the play lengths scale with it. The site never passes it.
    */
   debugIdleMs?: number;
+  /**
+   * Changes with the page (the pathname). Rendered once in a persistent shell, the hint starts
+   * afresh on each page with that page's steps.
+   */
+  pageKey?: string;
 }
 
 /**
- * The page's next step, hinted when the visitor rests. Mark one action with `nextStep` (Button,
- * HandoffLink, TextLink) and render this once on the page. After about six seconds without a
- * pointer, key, wheel, scroll or touch, the marked action plays its hint once; while the visitor
- * keeps resting it plays again at most every twelve seconds, three times a page view at most.
- * Hovering, focusing or using the action ends it for the page view.
+ * The page's next steps, hinted in order when the visitor rests. Mark the actions with `nextStep`
+ * (Button, HandoffLink, TextLink; `nextSteps` on SiteNav for header links) and render this once,
+ * in the shell. After about six seconds without a pointer, key, wheel, scroll or touch, the first
+ * step plays its hint; while the visitor keeps resting the next follows six seconds after it ends.
+ * Each step hints once, then the page is quiet. Hovering, focusing or using a step takes it out of
+ * the walk. Steps to a page already visited this session go last.
  *
- * If the action is below the fold it draws a quiet scroll cue instead: a thin line and chevron at
- * the bottom centre that fades in, drifts down a few pixels and fades out. It is decoration
- * (`aria-hidden`) and never takes a click.
+ * A step below the fold draws a quiet scroll cue instead: a thin line and chevron at the bottom
+ * centre that fades in, drifts down a few pixels and fades out. It is decoration (`aria-hidden`)
+ * and never takes a click. A step that is not on screen at all (a header link inside the closed
+ * phone menu) is passed over.
  *
  * Nothing plays under reduced motion, while the tab is hidden, while a dialog (the phone menu, the
  * Portal dive) is open, during a page transition, or while a keyboard reader's focus is showing.
  * Focus never moves and nothing is announced.
  */
-export function NextStepHint({ debugIdleMs }: NextStepHintProps) {
+export function NextStepHint({ debugIdleMs, pageKey }: NextStepHintProps) {
   const cueRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -39,7 +46,7 @@ export function NextStepHint({ debugIdleMs }: NextStepHintProps) {
       gone = true;
       stop?.();
     };
-  }, [debugIdleMs]);
+  }, [debugIdleMs, pageKey]);
 
   return (
     <span ref={cueRef} aria-hidden="true" data-next-step-cue="" className={styles.cue}>

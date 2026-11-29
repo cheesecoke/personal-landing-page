@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 
 import { useFreshness } from '@cwc/content/react';
-import { cx, Grain, SiteFooter, SiteNav, SkipLink } from '@cwc/ui';
+import { cx, Grain, NextStepHint, SiteFooter, SiteNav, SkipLink } from '@cwc/ui';
 
 import { useSiteSound } from '../sound/useSiteSound';
 import { RouterLink } from './RouterLink';
@@ -10,6 +10,7 @@ import {
   currentNavHref,
   formatLastUpdate,
   navLinks,
+  navSteps,
   shellLinks,
   site,
   SOUND_SHORTCUT,
@@ -75,6 +76,7 @@ export function AppShell({ footer, lastUpdate, children }: AppShellProps) {
             labels: site.sound,
             shortcut: SOUND_SHORTCUT,
           }}
+          nextSteps={navSteps(pathname)}
         />
       </header>
       <main id="main" tabIndex={-1} className="app-main relative flex-1 outline-none">
@@ -93,6 +95,8 @@ export function AppShell({ footer, lastUpdate, children }: AppShellProps) {
           lastUpdate ? { label: site.lastUpdateLabel, ...formatLastUpdate(lastUpdate) } : undefined
         }
       />
+      {/* The page's next steps, hinted in order when the visitor rests; restarts on each page. */}
+      <NextStepHint pageKey={pathname} />
     </div>
   );
 }

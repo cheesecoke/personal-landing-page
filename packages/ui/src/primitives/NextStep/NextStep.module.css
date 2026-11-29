@@ -1,7 +1,7 @@
 /*
- * The next step: the one action a page marks as where to go next (`nextStep` on Button,
- * HandoffLink, TextLink). When the visitor rests, `NextStepHint` sets
- * `data-next-step-hint="play"` on it for one pass: the arrow eases forward and back, and a short
+ * The next steps: the actions a page marks as where to go next, in order (`nextStep` on Button,
+ * HandoffLink, TextLink; `nextSteps` on SiteNav for header links). When the visitor rests,
+ * `NextStepHint` sets `data-next-step-hint="play"` on one of them for one pass: the arrow eases forward and back, and a short
  * thread of light runs along under the edge. Then it rests. At rest nothing here is visible, so
  * contrast and layout are unchanged; transform and opacity only.
  */
@@ -31,7 +31,37 @@
   opacity: 0;
 }
 
+/*
+ * For a link with no arrow and a tall box (a header link): a light that draws in under the word
+ * itself, left to right, holds and fades, so it reads as pointing at the word, not as part of the
+ * header's line. `--next-step-inset` is the link's side padding.
+ */
+.underline::after {
+  position: absolute;
+  top: calc(50% + 0.95em);
+  right: var(--next-step-inset, 0);
+  left: var(--next-step-inset, 0);
+  height: 1px;
+  pointer-events: none;
+  content: '';
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent-signal) 25%,
+    var(--accent-signal) 75%,
+    transparent
+  );
+  box-shadow: var(--glow-thread);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduce']) .underline[data-next-step-hint='play']::after {
+    animation: next-step-underline var(--duration-hint) var(--ease-standard) 1;
+  }
+
   :root:not([data-motion='reduce']) .target[data-next-step-hint='play'] .arrow {
     animation: next-step-arrow var(--duration-hint) var(--ease-standard) 1;
   }
@@ -81,5 +111,28 @@
   100% {
     opacity: 0;
     transform: translateX(163%);
+  }
+}
+
+/* Draws in under the word, holds, then fades where it is. */
+@keyframes next-step-underline {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  40% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+
+  70% {
+    opacity: 0.8;
+    transform: scaleX(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
   }
 }
