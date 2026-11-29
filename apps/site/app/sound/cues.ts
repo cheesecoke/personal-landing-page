@@ -28,7 +28,8 @@ export const CUE = {
   soft: { freq: 554.37, peak: 0.022, noise: 0.01, attack: 0.002, length: 0.07 },
   /** A tree node lighting up: a small bell (inharmonic partials), its note from NODE_NOTES. */
   node: {
-    peak: 0.025,
+    // About 5.7 dB under where it was (0.025): it sits clearly behind the press click.
+    peak: 0.013,
     partials: [1, 2.76, 5.4],
     amps: [1, 0.25, 0.08],
     attack: 0.005,

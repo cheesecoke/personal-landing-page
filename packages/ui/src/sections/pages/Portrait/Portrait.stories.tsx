@@ -32,12 +32,21 @@ const shown = (root: HTMLElement) =>
 const clip = (root: HTMLElement, name: string) =>
   root.querySelector<HTMLVideoElement>(`video[data-clip="${name}"]`)!;
 const wait = { timeout: 8000 };
+/** The clips the browser may fetch ahead of playing them. */
+const warm = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLVideoElement>('video[preload="auto"]')].map(
+    (video) => video.dataset.clip,
+  );
 
-/** Idle: the six clips are loaded over the still and the idle loop for the look plays. */
+/**
+ * Idle: the six clips are mounted over the still and the idle loop for the look plays. Only the
+ * idle loop is fetched ahead; the rest wait until they are about to play.
+ */
 export const Idle: Story = {
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelectorAll('video').length).toBe(6), wait);
     await waitFor(() => expect(shown(canvasElement)).toEqual(['normalIdle']), wait);
+    await expect(warm(canvasElement)).toEqual(['normalIdle']);
     await expect(clip(canvasElement, 'normalIdle').paused).toBe(false);
     await expect(clip(canvasElement, 'normalIdle').loop).toBe(true);
     // Every clip has the look's still as its poster.
@@ -51,6 +60,11 @@ export const Glance: Story = {
     const button = within(canvasElement).getByRole('button', { name: /Cyberware/ });
     await waitFor(() => expect(shown(canvasElement)).toEqual(['normalIdle']), wait);
     await userEvent.hover(button);
+    // Reaching for the switch fetches what it plays next: the glance and the transformation.
+    await waitFor(
+      () => expect(warm(canvasElement)).toEqual(['normalIdle', 'normalGlance', 'toCyber']),
+      wait,
+    );
     await waitFor(() => expect(shown(canvasElement)).toEqual(['normalGlance']), wait);
     const glance = clip(canvasElement, 'normalGlance');
     await waitFor(() => expect(glance.paused).toBe(true), wait);
@@ -76,6 +90,7 @@ export const Transform: Story = {
     await expect(args.onLookChange).toHaveBeenCalledTimes(1);
     await expect(args.onLookChange).toHaveBeenCalledWith('cyber', true);
     await waitFor(() => expect(shown(canvasElement)).toEqual(['cyberIdle']), wait);
+    await waitFor(() => expect(warm(canvasElement)).toContain('cyberIdle'), wait);
     await expect(
       within(canvasElement).getByRole('img', { name: /with cyberware/ }),
     ).toBeInTheDocument();
@@ -87,6 +102,7 @@ export const Cyberware: Story = {
   args: { defaultCyber: true },
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(shown(canvasElement)).toEqual(['cyberIdle']), wait);
+    await expect(warm(canvasElement)).toEqual(['cyberIdle']);
   },
 };
 
