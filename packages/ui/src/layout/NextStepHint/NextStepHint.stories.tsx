@@ -460,3 +460,23 @@ export const OneStepPerDestination: Story = {
     await expect(order).toEqual(['Get in touch', 'About']);
   },
 };
+
+/**
+ * A lead rule, as on a project page: another project was already seen this session, so About
+ * leads and the page's own step (the hero here) follows.
+ */
+export const LeadAfterSection: Story = {
+  ...HeaderSteps,
+  args: { debugIdleMs: IDLE, leadSection: '/projects/', leadTo: '/about' },
+  beforeEach: () => {
+    setVisited(['/projects/pas']);
+    return () => setVisited(null);
+  },
+  play: async ({ canvasElement }) => {
+    const order = recordOrder(canvasElement);
+    await ready(canvasElement);
+    await waitFor(() => expect(order).toEqual(['About', 'See the projects', 'Contact']), {
+      timeout: IDLE * 14,
+    });
+  },
+};

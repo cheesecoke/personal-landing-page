@@ -13,6 +13,12 @@ export interface NextStepHintProps {
    * afresh on each page with that page's steps.
    */
   pageKey?: string;
+  /**
+   * With `leadTo`: once the visitor has seen another page whose path starts with `leadSection` this
+   * session, the step to `leadTo` leads this page's walk (unless `leadTo` was seen too).
+   */
+  leadSection?: string;
+  leadTo?: string;
 }
 
 /**
@@ -32,7 +38,7 @@ export interface NextStepHintProps {
  * Portal dive) is open, during a page transition, or while a keyboard reader's focus is showing.
  * Focus never moves and nothing is announced.
  */
-export function NextStepHint({ debugIdleMs, pageKey }: NextStepHintProps) {
+export function NextStepHint({ debugIdleMs, pageKey, leadSection, leadTo }: NextStepHintProps) {
   const cueRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -40,13 +46,16 @@ export function NextStepHint({ debugIdleMs, pageKey }: NextStepHintProps) {
     let stop: (() => void) | undefined;
     let gone = false;
     void import('./start').then(({ startNextStepHint }) => {
-      if (!gone && cueRef.current) stop = startNextStepHint(cueRef.current, debugIdleMs);
+      if (!gone && cueRef.current) {
+        const lead = leadSection && leadTo ? { section: leadSection, to: leadTo } : undefined;
+        stop = startNextStepHint(cueRef.current, debugIdleMs, lead);
+      }
     });
     return () => {
       gone = true;
       stop?.();
     };
-  }, [debugIdleMs, pageKey]);
+  }, [debugIdleMs, pageKey, leadSection, leadTo]);
 
   return (
     <span ref={cueRef} aria-hidden="true" data-next-step-cue="" className={styles.cue}>
