@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { pagePaths } from '../paths';
-import { currentNavHref, formatLastUpdate, navLinks, navSteps, shellLinks } from './site';
+import { currentNavHref, formatLastUpdate, navLead, navLinks, navSteps, shellLinks } from './site';
 
 describe('currentNavHref', () => {
   it('maps every page to its nav item', () => {
@@ -81,5 +81,18 @@ describe('navSteps', () => {
 
   it('marks no header links on Contact (its step is the portal)', () => {
     expect(navSteps('/contact')).toBeUndefined();
+  });
+});
+
+describe('navLead', () => {
+  it('lets About lead on a project page once another project was seen', () => {
+    expect(navLead('/projects/pas')).toEqual({ section: '/projects/', to: '/about' });
+    expect(navLead('/projects/pas/atti/')).toEqual({ section: '/projects/', to: '/about' });
+  });
+
+  it('has no lead rule on Projects, Titan Intake or anywhere else', () => {
+    for (const path of ['/projects', '/projects/', '/work/titan-intake', '/', '/about']) {
+      expect(navLead(path)).toBeUndefined();
+    }
   });
 });

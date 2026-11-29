@@ -12,7 +12,7 @@ import {
   type NextStepPlacement,
   type NextStepTimings,
 } from './controller';
-import { pathOf, visitPage } from './visited';
+import { leadApplies, leadWith, pathOf, visitPage, type NextStepLead } from './visited';
 
 const TARGET = '[data-next-step]';
 const HINT_ATTR = 'data-next-step-hint';
@@ -51,7 +51,11 @@ function placementOf(target: HTMLElement | null): NextStepPlacement {
 }
 
 /** Starts the hint on the page; returns the clean-up. `cue` is the scroll cue's element. */
-export function startNextStepHint(cue: HTMLElement, debugIdleMs?: number): () => void {
+export function startNextStepHint(
+  cue: HTMLElement,
+  debugIdleMs?: number,
+  lead?: NextStepLead,
+): () => void {
   const visited = visitPage();
   // The steps by their place (`data-next-step`), equal places in page order (the sort is stable),
   // one per destination: a later step to the same page (the header's Contact after a hand-off to
@@ -100,7 +104,13 @@ export function startNextStepHint(cue: HTMLElement, debugIdleMs?: number): () =>
   const controller = createNextStepController(
     env,
     timingsFor(debugIdleMs),
-    visitedLast(ids, seen),
+    // The page's lead rule can then move one step to the front.
+    leadWith(
+      visitedLast(ids, seen),
+      leadApplies(lead, visited, pathOf(location.href))
+        ? ids.find((id) => pathOf(targets[Number(id)]!.getAttribute('href') ?? '') === lead!.to)
+        : undefined,
+    ),
     document.hidden,
   );
 

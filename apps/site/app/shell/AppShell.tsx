@@ -9,6 +9,7 @@ import { RouterLink } from './RouterLink';
 import {
   currentNavHref,
   formatLastUpdate,
+  navLead,
   navLinks,
   navSteps,
   shellLinks,
@@ -96,7 +97,11 @@ export function AppShell({ footer, lastUpdate, children }: AppShellProps) {
         }
       />
       {/* The page's next steps, hinted in order when the visitor rests; restarts on each page. */}
-      <NextStepHint pageKey={pathname} />
+      <NextStepHint
+        pageKey={pathname}
+        leadSection={navLead(pathname)?.section}
+        leadTo={navLead(pathname)?.to}
+      />
     </div>
   );
 }

@@ -26,3 +26,34 @@ export function visitPage(): Set<string> {
   }
   return visited;
 }
+
+/**
+ * A page's lead rule: once the session has seen another page under `section`, the step to `to`
+ * leads the walk (on project pages: after one project, About comes before the next project).
+ */
+export interface NextStepLead {
+  /** A path prefix (`/projects/`). */
+  section: string;
+  /** The destination that then leads (`/about`). */
+  to: string;
+}
+
+/**
+ * Whether `lead` applies on the page at `current`: another page under its section was seen this
+ * session, and its destination was not (a visited page stays at the back). Without storage only
+ * the page in view is known, so it never applies.
+ */
+export function leadApplies(
+  lead: NextStepLead | undefined,
+  visited: ReadonlySet<string>,
+  current: string,
+): boolean {
+  if (!lead || visited.has(lead.to)) return false;
+  return [...visited].some((path) => path !== current && path.startsWith(lead.section));
+}
+
+/** `order` with `step` moved to the front (unchanged when it is not there). */
+export function leadWith(order: readonly string[], step: string | undefined): string[] {
+  if (step === undefined || !order.includes(step)) return [...order];
+  return [step, ...order.filter((id) => id !== step)];
+}

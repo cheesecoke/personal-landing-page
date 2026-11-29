@@ -64,6 +64,15 @@ export function navSteps(pathname: string): Readonly<Record<string, number>> | u
 }
 
 /**
+ * A page's lead rule for the walk: on a project page, once the visitor has seen another project
+ * page this session, About leads and the next-project hand-off follows. Elsewhere, none.
+ */
+export function navLead(pathname: string): { section: string; to: string } | undefined {
+  const path = pathname.replace(/\/+$/, '');
+  return path.startsWith('/projects/') ? { section: '/projects/', to: '/about' } : undefined;
+}
+
+/**
  * Which nav item a URL belongs to: Home for `/`, Projects for every project page, About for the
  * job page (it is reached from About, as its breadcrumb says), the item itself for About, Beyond
  * and Contact. Anything else (the 404 page) has none.

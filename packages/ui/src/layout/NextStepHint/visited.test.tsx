@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { pathOf, visitPage, VISITED_KEY } from './visited';
+import { leadApplies, leadWith, pathOf, visitPage, VISITED_KEY } from './visited';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -42,5 +42,49 @@ describe('pathOf', () => {
     expect(pathOf('/about/?x=1#top')).toBe('/about');
     expect(pathOf('atti')).toBe('/projects/pas/atti');
     expect(pathOf('/')).toBe('/');
+  });
+});
+
+describe('leadApplies', () => {
+  const lead = { section: '/projects/', to: '/about' };
+
+  it('applies once another page in the section was seen', () => {
+    const visited = new Set(['/', '/projects', '/projects/pas', '/projects/duo-decide']);
+    expect(leadApplies(lead, visited, '/projects/duo-decide')).toBe(true);
+  });
+
+  it('does not apply on the first page of the section', () => {
+    const visited = new Set(['/', '/projects', '/projects/pas']);
+    expect(leadApplies(lead, visited, '/projects/pas')).toBe(false);
+  });
+
+  it('does not apply once the lead destination was seen (it stays at the back)', () => {
+    const visited = new Set(['/projects/pas', '/about', '/projects/duo-decide']);
+    expect(leadApplies(lead, visited, '/projects/duo-decide')).toBe(false);
+  });
+
+  it('does not apply without storage, where only the page in view is known', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    window.history.replaceState(null, '', '/projects/duo-decide');
+    expect(leadApplies(lead, visitPage(), '/projects/duo-decide')).toBe(false);
+  });
+
+  it('does nothing without a rule', () => {
+    expect(leadApplies(undefined, new Set(['/projects/a', '/projects/b']), '/projects/b')).toBe(
+      false,
+    );
+  });
+});
+
+describe('leadWith', () => {
+  it('moves the step to the front and keeps the rest in order', () => {
+    expect(leadWith(['0', '1', '2'], '1')).toEqual(['1', '0', '2']);
+  });
+
+  it('leaves the order alone for no step or an unknown one', () => {
+    expect(leadWith(['0', '1'], undefined)).toEqual(['0', '1']);
+    expect(leadWith(['0', '1'], '7')).toEqual(['0', '1']);
   });
 });
