@@ -22,7 +22,7 @@ export {
   type PortraitProps,
   type PortraitStill,
 } from './Portrait/Portrait';
-export type { PortraitGlanceTiming } from './Portrait/portraitController';
+export type { PortraitGlanceTiming, PortraitLookName } from './Portrait/portraitController';
 
 export {
   CurrentRoleBlock,

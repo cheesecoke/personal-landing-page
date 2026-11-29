@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Portrait } from './Portrait';
 import { cyberLook, normalLook, portraitCopy } from './Portrait.fixtures';
@@ -61,14 +61,20 @@ export const Glance: Story = {
   },
 };
 
-/** Click the switch: the transformation plays, then the cyberware idle loop takes over. */
+/**
+ * Click the switch: the transformation plays, then the cyberware idle loop takes over. The page
+ * hears the change as animated (it times a sound to the clip).
+ */
 export const Transform: Story = {
-  play: async ({ canvasElement }) => {
+  args: { onLookChange: fn() },
+  play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole('button', { name: /Cyberware/ });
     await waitFor(() => expect(shown(canvasElement)).toEqual(['normalIdle']), wait);
     await userEvent.click(button);
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(shown(canvasElement)).toEqual(['toCyber']), wait);
+    await expect(args.onLookChange).toHaveBeenCalledTimes(1);
+    await expect(args.onLookChange).toHaveBeenCalledWith('cyber', true);
     await waitFor(() => expect(shown(canvasElement)).toEqual(['cyberIdle']), wait);
     await expect(
       within(canvasElement).getByRole('img', { name: /with cyberware/ }),
@@ -84,16 +90,21 @@ export const Cyberware: Story = {
   },
 };
 
-/** Reduced motion: no video at all. The switch swaps the two stills. */
+/** Reduced motion: no video at all. The switch swaps the two stills (heard as not animated). */
 export const Reduced: Story = {
   globals: { motion: 'reduce' },
-  play: async ({ canvasElement }) => {
+  args: { onLookChange: fn() },
+  play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole('button', { name: /Cyberware/ });
     await expect(canvasElement.querySelectorAll('video').length).toBe(0);
     const frame = canvasElement.querySelector('[data-cyber]')!;
     await expect(frame).toHaveAttribute('data-cyber', 'off');
     await userEvent.click(button);
     await expect(frame).toHaveAttribute('data-cyber', 'on');
+    await expect(args.onLookChange).toHaveBeenLastCalledWith('cyber', false);
+    await userEvent.click(button);
+    await expect(args.onLookChange).toHaveBeenLastCalledWith('normal', false);
+    await userEvent.click(button);
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(canvasElement.querySelectorAll('video').length).toBe(0);
   },

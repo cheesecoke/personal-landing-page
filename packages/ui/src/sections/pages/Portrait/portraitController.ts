@@ -42,7 +42,7 @@ export interface PortraitControllerOptions {
   /** How much faster the eyes come back up when the switch is clicked mid-glance. */
   clickRate: number;
   /** Called when the look changes, so the stills and the switch follow. */
-  onLook: (look: PortraitLookName) => void;
+  onLook: (look: PortraitLookName, animated: boolean) => void;
   look?: PortraitLookName;
 }
 
@@ -256,7 +256,7 @@ export class PortraitController {
     this.morphQueued = false;
     const name: PortraitClipName = this.look === 'normal' ? 'toCyber' : 'toNormal';
     this.look = other(this.look);
-    this.options.onLook(this.look);
+    this.options.onLook(this.look, true);
     this.show(name);
   }
 
@@ -276,7 +276,7 @@ export class PortraitController {
     if (this.still || !this.ready()) {
       // No video: swap the stills.
       this.look = other(this.look);
-      this.options.onLook(this.look);
+      this.options.onLook(this.look, false);
       return;
     }
     if (this.mode === 'morph' || this.morphQueued) return;
