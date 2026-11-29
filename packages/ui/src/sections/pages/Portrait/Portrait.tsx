@@ -52,6 +52,11 @@ export interface PortraitProps {
   clickRate?: number;
   /** How far outside the viewport, in px, the clips start to load. Default 200. */
   loadMargin?: number;
+  /**
+   * Called as the look changes: `animated` when the transformation clip plays it (about 5 s),
+   * false for a swap of the stills. The page can answer it, with a sound for instance.
+   */
+  onLookChange?: (look: PortraitLookName, animated: boolean) => void;
   className?: string;
 }
 
@@ -70,6 +75,7 @@ export function Portrait({
   defaultCyber = false,
   clickRate = 2,
   loadMargin = 200,
+  onLookChange,
   className,
 }: PortraitProps) {
   const reduced = useReducedMotion();
@@ -83,6 +89,10 @@ export function Portrait({
   useEffect(() => {
     lookRef.current = look;
   }, [look]);
+  const onLookChangeRef = useRef(onLookChange);
+  useEffect(() => {
+    onLookChangeRef.current = onLookChange;
+  });
 
   const sources: Record<PortraitClipName, string> | null =
     normal.clips && cyber.clips
@@ -121,7 +131,10 @@ export function Portrait({
       clip: (name) => clipRefs.current[name] ?? null,
       timing: { normal: normalTiming, cyber: cyberTiming },
       clickRate,
-      onLook: setLook,
+      onLook: (next, animated) => {
+        setLook(next);
+        onLookChangeRef.current?.(next, animated);
+      },
       look: lookRef.current,
     });
     controllerRef.current = controller;
@@ -147,7 +160,11 @@ export function Portrait({
 
   const toggle = () => {
     if (controllerRef.current) controllerRef.current.toggle();
-    else setLook((value) => (value === 'normal' ? 'cyber' : 'normal'));
+    else {
+      const next = look === 'normal' ? 'cyber' : 'normal';
+      setLook(next);
+      onLookChange?.(next, false);
+    }
   };
   const enter = () => controllerRef.current?.enter();
   const leave = () => controllerRef.current?.leave();

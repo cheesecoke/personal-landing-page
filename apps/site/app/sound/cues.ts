@@ -9,8 +9,11 @@
  * JavaScript.
  */
 
-/** The cues. `soft` is a quieter press, for places that ask for less. */
-export type CueName = 'tick' | 'press' | 'soft' | 'node' | 'page' | 'on';
+/**
+ * The cues. `soft` is a quieter press, for places that ask for less. `latch` is the small
+ * mechanical sound of the About portrait's cyberware engaging (note 0) or letting go (note 1).
+ */
+export type CueName = 'tick' | 'press' | 'soft' | 'node' | 'page' | 'on' | 'latch';
 
 /** C# minor pentatonic, C#5 to C#6: the notes a tree node may ring on. */
 export const NODE_NOTES = [554.37, 659.26, 739.99, 830.61, 987.77, 1108.73] as const;
@@ -35,6 +38,20 @@ export const CUE = {
   page: { from: 500, to: 2600, peak: 0.06, attack: 0.09, length: 0.32 },
   /** Sound turned on: two notes up, C#6 then G#6. */
   on: { notes: [1108.73, 1661.22], gap: 0.07, peak: 0.035, attack: 0.003, length: 0.13 },
+  /**
+   * The cyberware engaging: a very small servo and latch, with no pitch sweep. A short whirr of band-passed
+   * noise, then a soft low click (a damped C#3 knock under a few ms of high noise). Letting go
+   * (note 1) is the same parts the other way round, the whirr a little lower. It starts `delay`
+   * after the change of look, so it never lands on the press click, and it is quieter than that.
+   */
+  latch: {
+    delay: 0.12,
+    whirr: { on: 950, off: 700, q: 1.6, peak: 0.009, length: 0.09 },
+    knock: { freq: 138.59, peak: 0.016, length: 0.045 },
+    snap: { freq: 4200, q: 1.5, peak: 0.006, length: 0.006 },
+    gap: 0.075,
+    length: 0.2,
+  },
   /** The Contact portal: a low C# hum (C#2, C#3, G#3) that swells in and falls away. */
   hum: { notes: [69.3, 138.59, 207.65], amps: [1, 0.6, 0.2], peak: 0.02, rise: 0.35, fall: 0.2 },
 } as const;
@@ -146,6 +163,40 @@ export function createCueBus(
     envelope(voice(src, filter, t, t + 0.014), t, r.noise, 0.001, t + 0.014);
   };
 
+  /** The latch: whirr then knock to engage, knock then whirr to let go. */
+  const latch = (t: number, off: boolean) => {
+    const r = CUE.latch;
+    const start = t + r.delay;
+    const whirrAt = off ? start + r.gap : start;
+    const knockAt = off ? start : start + r.gap;
+    const w = r.whirr;
+    const { src, filter } = hiss(off ? w.off : w.on, w.q);
+    envelope(
+      voice(src, filter, whirrAt, whirrAt + w.length),
+      whirrAt,
+      w.peak,
+      0.012,
+      whirrAt + w.length,
+    );
+    const k = r.knock;
+    envelope(
+      voice(tone('sine', k.freq), null, knockAt, knockAt + k.length),
+      knockAt,
+      k.peak,
+      0.001,
+      knockAt + k.length,
+    );
+    const n = r.snap;
+    const snap = hiss(n.freq, n.q);
+    envelope(
+      voice(snap.src, snap.filter, knockAt, knockAt + n.length),
+      knockAt,
+      n.peak,
+      0.001,
+      knockAt + n.length,
+    );
+  };
+
   let hum: { gain: AudioParam; stop: (at: number) => void } | null = null;
 
   return {
@@ -182,6 +233,8 @@ export function createCueBus(
         filter.frequency.setValueAtTime(r.from, t);
         filter.frequency.exponentialRampToValueAtTime(r.to, t + r.length);
         envelope(voice(src, filter, t, t + r.length), t, r.peak, r.attack, t + r.length);
+      } else if (name === 'latch') {
+        latch(t, note === 1);
       } else {
         const r = CUE.on;
         r.notes.forEach((freq, i) => {

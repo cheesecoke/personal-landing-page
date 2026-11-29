@@ -14,6 +14,8 @@ const CUES: { name: CueName; label: string; note?: number }[] = [
   ...NODE_NOTES.map((_, note) => ({ name: 'node' as const, label: `Tree node ${note + 1}`, note })),
   { name: 'page', label: 'Page change: whoosh' },
   { name: 'on', label: 'Sound turned on' },
+  { name: 'latch', label: 'Cyberware engages', note: 0 },
+  { name: 'latch', label: 'Cyberware lets go', note: 1 },
 ];
 
 interface PaletteProps {
@@ -101,6 +103,10 @@ export const Requests: Story = {
     await expect(requests.play).toHaveBeenLastCalledWith('tick', undefined);
     await userEvent.click(canvas.getByRole('button', { name: 'Tree node 3' }));
     await expect(requests.play).toHaveBeenLastCalledWith('node', 2);
+    await userEvent.click(canvas.getByRole('button', { name: 'Cyberware engages' }));
+    await expect(requests.play).toHaveBeenLastCalledWith('latch', 0);
+    await userEvent.click(canvas.getByRole('button', { name: 'Cyberware lets go' }));
+    await expect(requests.play).toHaveBeenLastCalledWith('latch', 1);
     await userEvent.click(canvas.getByRole('button', { name: 'Sound turned on' }));
     await expect(requests.play).toHaveBeenLastCalledWith('on', undefined);
     const hum = canvas.getByRole('button', { name: /portal hum/ });

@@ -240,3 +240,44 @@ describe('the portal hum', () => {
     expect(ctx.oscs).toHaveLength(6);
   });
 });
+
+describe('the cyberware latch', () => {
+  const voiceStarts = (ctx: RecordingContext) =>
+    ctx.gains.slice(1).map((g) => g.gain.events[0]![2]);
+
+  it.each([
+    [0, 'engaging: whirr, then the knock'],
+    [1, 'letting go: the knock, then the whirr'],
+  ] as const)('note %i, %s; no pitch sweep, nothing before the press has passed', (note, _what) => {
+    const { ctx, bus, voices } = setup();
+    bus.play('latch', note);
+    const r = CUE.latch;
+    // One knock (a sine), a whirr and a snap of noise. No pitch moves at all.
+    expect(ctx.oscs).toHaveLength(1);
+    expect(ctx.oscs[0]!.frequency.value).toBeCloseTo(138.59, 2);
+    for (const o of ctx.oscs) expect(o.frequency.events).toEqual([]);
+    for (const f of ctx.filters) expect(f.frequency.events).toEqual([]);
+    expect(ctx.sources).toHaveLength(2);
+    // It waits `delay` after the change, so it never lands on the press click (80 ms long).
+    expect(Math.min(...voiceStarts(ctx))).toBeCloseTo(10 + r.delay, 6);
+    expect(r.delay).toBeGreaterThanOrEqual(CUE.press.length);
+    // Every voice is clean, and all of it is over well inside half a second.
+    for (const v of voices()) {
+      const last = v.gain.events.at(-1)!;
+      expect(last[0]).toBe('linear');
+      expect(last[1]).toBe(0);
+      expect(last[2]).toBeLessThanOrEqual(10 + r.delay + r.length);
+    }
+    expect(r.delay + r.length).toBeLessThan(0.5);
+    const [whirr, knock] = [voices()[0]!.gain.events[0]![2], voices()[1]!.gain.events[0]![2]];
+    if (note === 0) expect(whirr).toBeLessThan(knock);
+    else expect(knock).toBeLessThan(whirr);
+    // Letting go has the lower whirr.
+    expect(ctx.filters[0]!.frequency.value).toBe(note === 0 ? r.whirr.on : r.whirr.off);
+  });
+
+  it('is quieter than the press click', () => {
+    const r = CUE.latch;
+    expect(Math.max(r.whirr.peak, r.knock.peak, r.snap.peak)).toBeLessThan(CUE.press.peak);
+  });
+});

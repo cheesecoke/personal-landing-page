@@ -153,13 +153,23 @@ export interface AboutTemplateProps {
   now?: NowEntry | null;
   /** Live data: the current role. Without it the current job's ring shows the hand-written line. */
   currentRole?: CurrentRole | null;
+  /**
+   * The portrait's cyberware switch changed the look: `animated` while the transformation clip
+   * plays it, false for a swap of the stills. The route answers it with a small latch sound.
+   */
+  onCyberware?: (on: boolean, animated: boolean) => void;
 }
 
 /**
  * About: the chapters as growth rings (the page title is theirs), the person, the tools, the Now
  * line when there is one, and the hand-off.
  */
-export function AboutTemplate({ content, now = null, currentRole = null }: AboutTemplateProps) {
+export function AboutTemplate({
+  content,
+  now = null,
+  currentRole = null,
+  onCyberware,
+}: AboutTemplateProps) {
   const { rings, person, tools, next } = content;
   const [lead, ...rest] = person.paragraphs;
   const looks = toPortraitLooks(person.portrait);
@@ -198,6 +208,11 @@ export function AboutTemplate({ content, now = null, currentRole = null }: About
                 onLabel={person.portrait.toggle.on}
                 offLabel={person.portrait.toggle.off}
                 caption={person.portrait.caption}
+                onLookChange={
+                  onCyberware
+                    ? (look, animated) => onCyberware(look === 'cyber', animated)
+                    : undefined
+                }
               />
             }
             lead={lead ? renderParagraph(lead) : null}
