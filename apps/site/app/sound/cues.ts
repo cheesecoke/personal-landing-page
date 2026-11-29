@@ -9,8 +9,11 @@
  * JavaScript.
  */
 
-/** The cues. `soft` is a quieter press, for places that ask for less. */
-export type CueName = 'tick' | 'press' | 'soft' | 'node' | 'page' | 'on';
+/**
+ * The cues. `soft` is a quieter press, for places that ask for less. `cyberOn` and `cyberOff` are
+ * the About portrait's cyberware switch.
+ */
+export type CueName = 'tick' | 'press' | 'soft' | 'node' | 'page' | 'on' | 'cyberOn' | 'cyberOff';
 
 /** C# minor pentatonic, C#5 to C#6: the notes a tree node may ring on. */
 export const NODE_NOTES = [554.37, 659.26, 739.99, 830.61, 987.77, 1108.73] as const;
@@ -35,6 +38,45 @@ export const CUE = {
   page: { from: 500, to: 2600, peak: 0.06, attack: 0.09, length: 0.32 },
   /** Sound turned on: two notes up, C#6 then G#6. */
   on: { notes: [1108.73, 1661.22], gap: 0.07, peak: 0.035, attack: 0.003, length: 0.13 },
+  /**
+   * The cyberware switch turned on: a power-up. A resonant sawtooth rises C#3 to C#5 with its
+   * filter opening (a little electric), a crackle of noise under the rise, and a beating G#5
+   * shimmer that settles. Timed to the transformation clip (`to-cyber`): its big change is at
+   * about 1 s and it is still by about 3.3 s. Times are in seconds, for the clip.
+   */
+  cyberOn: {
+    from: 138.59,
+    to: 554.37,
+    rise: 1,
+    filter: [250, 2800, 1200],
+    q: 4,
+    peak: 0.018,
+    shimmer: { freq: 830.61, beat: 1.006, start: 0.85, attack: 0.15, peak: 0.01 },
+    crackle: { freq: 5000, start: 0.2, end: 1.15, peak: 0.012 },
+    length: 3.4,
+  },
+  /**
+   * The cyberware switch turned off: a power-down. The sawtooth falls C#5 to C#3 as its filter
+   * closes, rising a little as it winds down, with a low C# thump and a falling zap where the
+   * `to-normal` clip makes its change (about 3.8 s).
+   */
+  cyberOff: {
+    from: 554.37,
+    to: 138.59,
+    fall: [0.3, 4],
+    filter: [2400, 200],
+    q: 4,
+    level: [0.008, 0.016],
+    drop: 3.7,
+    thump: { from: 103.83, to: 69.3, at: 3.8, peak: 0.03, length: 0.35 },
+    zap: { from: 4000, to: 800, at: 3.7, length: 0.3, peak: 0.008 },
+    length: 4.4,
+  },
+  /**
+   * Without the clip (reduced motion, or before the clips load) the stills swap in a moment, so
+   * the same cues play squeezed into about half a second.
+   */
+  quickSwitch: 0.45,
   /** The Contact portal: a low C# hum (C#2, C#3, G#3) that swells in and falls away. */
   hum: { notes: [69.3, 138.59, 207.65], amps: [1, 0.6, 0.2], peak: 0.02, rise: 0.35, fall: 0.2 },
 } as const;
@@ -146,6 +188,73 @@ export function createCueBus(
     envelope(voice(src, filter, t, t + 0.014), t, r.noise, 0.001, t + 0.014);
   };
 
+  /** A resonant sawtooth through a low-pass: the body of both cyberware cues. */
+  const saw = (q: number) => {
+    const osc = tone('sawtooth', 0);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = q;
+    return { osc, filter };
+  };
+  /** Looped noise through a band-pass, for cues longer than the noise buffer. */
+  const loopedHiss = (freq: number, q: number) => {
+    const h = hiss(freq, q);
+    h.src.loop = true;
+    return h;
+  };
+
+  const powerUp = (t: number, k: number) => {
+    const r = CUE.cyberOn;
+    const end = t + r.length * k;
+    const { osc, filter } = saw(r.q);
+    osc.frequency.setValueAtTime(r.from, t);
+    osc.frequency.exponentialRampToValueAtTime(r.to, t + r.rise * k);
+    filter.frequency.setValueAtTime(r.filter[0], t);
+    filter.frequency.exponentialRampToValueAtTime(r.filter[1], t + r.rise * k);
+    filter.frequency.exponentialRampToValueAtTime(r.filter[2], t + 2 * r.rise * k);
+    envelope(voice(osc, filter, t, end), t, r.peak, r.rise * k, end);
+    const s = r.shimmer;
+    for (const f of [s.freq, s.freq * s.beat]) {
+      const at = t + s.start * k;
+      envelope(voice(tone('sine', f), null, at, end), at, s.peak, s.attack * k, end);
+    }
+    const c = r.crackle;
+    const { src, filter: band } = loopedHiss(c.freq, 3);
+    const from = t + c.start * k;
+    const to = t + c.end * k;
+    envelope(voice(src, band, from, to), from, c.peak, (c.end - c.start) * k * 0.85, to);
+  };
+
+  const powerDown = (t: number, k: number) => {
+    const r = CUE.cyberOff;
+    const end = t + r.length * k;
+    const { osc, filter } = saw(r.q);
+    osc.frequency.setValueAtTime(r.from, t);
+    osc.frequency.setValueAtTime(r.from, t + r.fall[0] * k);
+    osc.frequency.exponentialRampToValueAtTime(r.to, t + r.fall[1] * k);
+    filter.frequency.setValueAtTime(r.filter[0], t + r.fall[0] * k);
+    filter.frequency.exponentialRampToValueAtTime(r.filter[1], t + (r.fall[1] + 0.1) * k);
+    const g = voice(osc, filter, t, end);
+    // Up to a low level, a little louder as it winds down, then the drop to silence.
+    g.setValueAtTime(0, t);
+    g.linearRampToValueAtTime(r.level[0], t + 0.6 * k);
+    g.linearRampToValueAtTime(r.level[1], t + r.drop * k);
+    g.exponentialRampToValueAtTime(FLOOR, end - 0.004 * k);
+    g.linearRampToValueAtTime(0, end);
+    const th = r.thump;
+    const at = t + th.at * k;
+    const thump = tone('sine', th.from);
+    thump.frequency.setValueAtTime(th.from, at);
+    thump.frequency.exponentialRampToValueAtTime(th.to, at + th.length * k);
+    envelope(voice(thump, null, at, at + th.length * k), at, th.peak, 0.005, at + th.length * k);
+    const z = r.zap;
+    const zt = t + z.at * k;
+    const { src, filter: band } = loopedHiss(z.from, 2);
+    band.frequency.setValueAtTime(z.from, zt);
+    band.frequency.exponentialRampToValueAtTime(z.to, zt + z.length * k);
+    envelope(voice(src, band, zt, zt + z.length * k), zt, z.peak, 0.01 * k, zt + z.length * k);
+  };
+
   let hum: { gain: AudioParam; stop: (at: number) => void } | null = null;
 
   return {
@@ -182,6 +291,11 @@ export function createCueBus(
         filter.frequency.setValueAtTime(r.from, t);
         filter.frequency.exponentialRampToValueAtTime(r.to, t + r.length);
         envelope(voice(src, filter, t, t + r.length), t, r.peak, r.attack, t + r.length);
+      } else if (name === 'cyberOn' || name === 'cyberOff') {
+        // `note` 1: with the transformation clip; else the quick swap of the stills.
+        const scale = note === 1 ? 1 : CUE.quickSwitch / CUE[name].length;
+        if (name === 'cyberOn') powerUp(t, scale);
+        else powerDown(t, scale);
       } else {
         const r = CUE.on;
         r.notes.forEach((freq, i) => {
