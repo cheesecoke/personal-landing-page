@@ -5,8 +5,8 @@ import { Button, HandoffLink, TextLink } from '../../primitives';
 import { NextStepHint } from './NextStepHint';
 
 /*
- * Stories rest for `IDLE` ms instead of six seconds (`debugIdleMs`, stories only): repeats come
- * every 2 x IDLE and each play lasts IDLE, so the tests run in about a second.
+ * Stories rest for `IDLE` ms instead of six seconds (`debugIdleMs`, stories only): each play lasts
+ * IDLE and the next step comes IDLE after it, so the tests run in about a second.
  */
 const IDLE = 250;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -91,13 +91,79 @@ export const ActivityResets: Story = {
   },
 };
 
-/** While the visitor keeps resting the hint repeats, three times a page view at most. */
-export const CapOfThree: Story = {
+/** One pass: a page with one step hints it once, then is quiet. */
+export const OnePass: Story = {
   play: async ({ canvasElement }) => {
     const count = countPlays(target(canvasElement), 'data-next-step-hint');
-    await waitFor(() => expect(count.plays).toBe(3), { timeout: IDLE * 12 });
-    await pause(IDLE * 6);
-    await expect(count.plays).toBe(3);
+    await waitFor(() => expect(count.plays).toBe(1), { timeout: IDLE * 6 });
+    await pause(IDLE * 8);
+    await expect(count.plays).toBe(1);
+  },
+};
+
+/**
+ * Several steps: they hint in page order, one per rest, each once. Moving the pointer pauses the
+ * walk; it carries on with the next step.
+ */
+export const WalksInOrder: Story = {
+  render: (args) => (
+    <div className="flex flex-col items-start gap-6">
+      <Button href="#projects" arrow nextStep>
+        See the projects
+      </Button>
+      <TextLink href="#about" size="body" nextStep>
+        About
+      </TextLink>
+      <TextLink href="#contact" size="body" nextStep>
+        Contact
+      </TextLink>
+      <NextStepHint {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const order: string[] = [];
+    const steps = ['See the projects', 'About', 'Contact'].map((name) => {
+      const link = canvas.getByRole('link', { name });
+      new MutationObserver(() => {
+        if (link.getAttribute('data-next-step-hint') === 'play') order.push(name);
+      }).observe(link, { attributes: true, attributeFilter: ['data-next-step-hint'] });
+      return link;
+    });
+    await ready(canvasElement);
+    await waitFor(() => expect(order).toEqual(['See the projects']), { timeout: IDLE * 6 });
+    window.dispatchEvent(new PointerEvent('pointermove'));
+    await waitFor(() => expect(order).toEqual(['See the projects', 'About']), {
+      timeout: IDLE * 8,
+    });
+    await waitFor(() => expect(order).toEqual(['See the projects', 'About', 'Contact']), {
+      timeout: IDLE * 8,
+    });
+    await pause(IDLE * 8);
+    await expect(order).toHaveLength(3);
+    await expect(steps.every((link) => !link.hasAttribute('data-next-step-hint'))).toBe(true);
+  },
+};
+
+/** Hovering one step takes it out of the walk; the others still hint. */
+export const EngagedStepLeaves: Story = {
+  render: WalksInOrder.render,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const order: string[] = [];
+    for (const name of ['See the projects', 'About', 'Contact']) {
+      const link = canvas.getByRole('link', { name });
+      new MutationObserver(() => {
+        if (link.getAttribute('data-next-step-hint') === 'play') order.push(name);
+      }).observe(link, { attributes: true, attributeFilter: ['data-next-step-hint'] });
+    }
+    await ready(canvasElement);
+    const about = canvas.getByRole('link', { name: 'About' });
+    await userEvent.hover(about);
+    await userEvent.unhover(about);
+    await waitFor(() => expect(order).toEqual(['See the projects', 'Contact']), {
+      timeout: IDLE * 12,
+    });
   },
 };
 

@@ -20,8 +20,8 @@ const timingsFor = (debugIdleMs?: number): NextStepTimings =>
     ? { ...nudge, hint: duration.hint, cue: duration['hint-cue'] }
     : {
         idle: debugIdleMs,
-        repeat: debugIdleMs * 2,
-        plays: nudge.plays,
+        gap: debugIdleMs,
+        cueQuiet: debugIdleMs * 2,
         hint: debugIdleMs,
         cue: debugIdleMs,
       };
@@ -38,8 +38,6 @@ const welcome = () =>
   !(document as Document & { activeViewTransition?: unknown }).activeViewTransition &&
   !document.querySelector('dialog[open],:focus-visible:not(body,#main)');
 
-const findTarget = () => document.querySelector<HTMLElement>(TARGET);
-
 function placementOf(target: HTMLElement | null): NextStepPlacement {
   if (!target) return 'away';
   const rect = target.getBoundingClientRect();
@@ -52,42 +50,43 @@ function placementOf(target: HTMLElement | null): NextStepPlacement {
 
 /** Starts the hint on the page; returns the clean-up. `cue` is the scroll cue's element. */
 export function startNextStepHint(cue: HTMLElement, debugIdleMs?: number): () => void {
-  let hinted: HTMLElement | null = null;
+  // The steps in page order; a step's id is its place in that order.
+  const targets = [...document.querySelectorAll<HTMLElement>(TARGET)];
+  const idOf = (element: Element | null) => String(targets.indexOf(element as HTMLElement));
+  const target = (step: string) => targets[Number(step)] ?? null;
   const env: NextStepEnv = {
     canHint: welcome,
-    placement: () => {
-      const target = findTarget();
+    placement: (step) => {
+      const element = target(step);
       // Hovered or focused before the listeners were there: that counts as engaged.
-      if (target?.matches(':hover,:focus')) {
-        controller.engage();
+      if (element?.matches(':hover,:focus')) {
+        controller.engage(step);
         return 'away';
       }
-      return placementOf(target);
+      return placementOf(element);
     },
     canScroll: () => document.documentElement.scrollHeight - window.innerHeight > 1,
-    play: (kind) => {
-      if (kind === 'cue') {
-        cue.setAttribute('data-cue', 'play');
-        return;
-      }
-      hinted = findTarget();
-      hinted?.setAttribute(HINT_ATTR, 'play');
+    play: (kind, step) => {
+      if (kind === 'cue') cue.setAttribute('data-cue', 'play');
+      else target(step)?.setAttribute(HINT_ATTR, 'play');
     },
-    stop: (kind) => {
-      if (kind === 'cue') {
-        cue.removeAttribute('data-cue');
-        return;
-      }
-      hinted?.removeAttribute(HINT_ATTR);
-      hinted = null;
+    stop: (kind, step) => {
+      if (kind === 'cue') cue.removeAttribute('data-cue');
+      else target(step)?.removeAttribute(HINT_ATTR);
     },
   };
-  const controller = createNextStepController(env, timingsFor(debugIdleMs), document.hidden);
+  const controller = createNextStepController(
+    env,
+    timingsFor(debugIdleMs),
+    targets.map((_, index) => String(index)),
+    document.hidden,
+  );
 
   const onActivity = () => controller.activity();
   const onScroll = () => controller.activity('scroll');
   const onEngage = (event: Event) => {
-    if (event.target instanceof Element && event.target.closest(TARGET)) controller.engage();
+    const step = event.target instanceof Element ? event.target.closest(TARGET) : null;
+    if (step) controller.engage(idOf(step));
   };
   const onVisibility = () => controller.hidden(document.hidden);
 
