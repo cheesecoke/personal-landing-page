@@ -88,3 +88,19 @@ export const ProjectPhone: Story = {
   globals: { viewport: { value: 'phone' } },
 };
 export const Reduced: Story = { ...Page, play: undefined, globals: { motion: 'reduce' } };
+
+/** As a next step: the link carries `data-next-step` with its place in the page's order. */
+export const NextStep: Story = {
+  args: {
+    variant: 'project',
+    label: 'Next project',
+    title: 'Duo Decide',
+    href: '/projects/duo-decide',
+    'aria-label': 'Next',
+    nextStep: 1,
+  },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: 'Duo Decide' });
+    await expect(link).toHaveAttribute('data-next-step', '1');
+  },
+};

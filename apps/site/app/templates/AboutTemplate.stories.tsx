@@ -97,6 +97,10 @@ export const NoLiveData: Story = {
     const deep = canvasElement.querySelector(`#${fire.getAttribute('aria-controls')}`)!;
     await expect(deep.querySelectorAll('p').length).toBe(1);
     await expect(canvas.getByRole('navigation', { name: content.next.label })).toBeInTheDocument();
+    // The page's own next step: the hand-off to Contact.
+    const step = canvasElement.querySelector('[data-next-step]');
+    await expect(step).toHaveAttribute('data-next-step', '1');
+    await expect(step).toHaveAttribute('href', '/contact');
   },
 };
 

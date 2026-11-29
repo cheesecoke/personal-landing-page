@@ -255,6 +255,7 @@ export function AboutTemplate({
             title={next.link.label}
             href={next.link.href}
             linkAs={RouterLink}
+            nextStep={1}
           />
         </ThreadColumn>
       </Container>

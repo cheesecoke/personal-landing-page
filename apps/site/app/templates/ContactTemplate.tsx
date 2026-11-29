@@ -26,6 +26,7 @@ export function ContactTemplate({ content, onEnterPortal }: ContactTemplateProps
           lead={content.header.lead}
           image={content.portal}
           portal={entry && onEnterPortal ? { ...entry, onEnter: onEnterPortal } : undefined}
+          nextStep={1}
           links={content.channels.map((channel) => ({
             label: channel.name,
             text: channel.label,

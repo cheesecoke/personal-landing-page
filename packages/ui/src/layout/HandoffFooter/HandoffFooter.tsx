@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Button, HandoffLink } from '../../primitives';
+import { Button, HandoffLink, type NextStepOrder } from '../../primitives';
 import { cx } from '../internal/cx';
 import type { LinkComponent } from '../internal/link';
 import { Section } from '../Section/Section';
@@ -33,6 +33,8 @@ export interface HandoffFooterProps {
   space?: HandoffFooterSpace;
   /** The element or component for the links. Default `a`. It receives `href`. */
   linkAs?: LinkComponent;
+  /** The hand-off is one of the page's next steps: its place in the page's order (`true` is 1). */
+  nextStep?: NextStepOrder;
   className?: string;
 }
 
@@ -53,12 +55,13 @@ export function HandoffFooter({
   node = true,
   space = 'projects',
   linkAs,
+  nextStep,
   className,
 }: HandoffFooterProps) {
   if (variant === 'page') {
     return (
       <nav aria-label={ariaLabel} className={cx(spaceClass[space], className)}>
-        <HandoffLink as={linkAs} href={href} label={label} variant="page">
+        <HandoffLink as={linkAs} href={href} label={label} variant="page" nextStep={nextStep}>
           {title}
         </HandoffLink>
       </nav>
@@ -75,7 +78,7 @@ export function HandoffFooter({
         className,
       )}
     >
-      <HandoffLink as={linkAs} href={href} label={label} variant="project">
+      <HandoffLink as={linkAs} href={href} label={label} variant="project" nextStep={nextStep}>
         {title}
       </HandoffLink>
       {back ? (

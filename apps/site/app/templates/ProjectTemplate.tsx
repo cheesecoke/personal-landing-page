@@ -340,6 +340,7 @@ export function ProjectPage({ content, status, ...context }: ProjectPageProps) {
               href={next.link.href}
               back={next.back}
               linkAs={RouterLink}
+              nextStep={1}
             />
           </div>
         </ThreadColumn>

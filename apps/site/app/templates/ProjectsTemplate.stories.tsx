@@ -38,6 +38,11 @@ export const NoLiveData: Story = {
     // Every other row is a link.
     await expect(canvasElement.querySelectorAll('[data-row] a').length).toBe(11);
     await expect(canvas.getByRole('navigation', { name: 'Next' })).toBeInTheDocument();
+    // The page's own next step: the first project in the index (PAS).
+    const steps = canvasElement.querySelectorAll('[data-next-step]');
+    await expect(steps).toHaveLength(1);
+    await expect(steps[0]).toBe(row(canvasElement, 'pas').querySelector('a'));
+    await expect(steps[0]).toHaveAttribute('data-next-step', '1');
   },
 };
 
