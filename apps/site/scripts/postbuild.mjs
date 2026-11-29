@@ -12,6 +12,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { checkJsBudgets } from './js-budget.mjs';
+
 const out = join(import.meta.dirname, '..', process.env.SITE_BUILD_DIR || 'build', 'client');
 const pathsSource = readFileSync(join(import.meta.dirname, '..', 'app', 'paths.ts'), 'utf8');
 const pagePaths = [
@@ -78,5 +80,10 @@ appendFileSync(
   join(out, 'robots.txt'),
   `\nSitemap: ${new URL('/sitemap.xml', addresses[0]).href}\n`,
 );
+
+checkJsBudgets(out, [
+  ...pagePaths.map((path) => ({ path, file: join(path === '/' ? '' : path, 'index.html') })),
+  { path: '/404', file: '404.html' },
+]);
 
 console.log(`postbuild: ${pagePaths.length} pages + 404.html in ${out}`);
