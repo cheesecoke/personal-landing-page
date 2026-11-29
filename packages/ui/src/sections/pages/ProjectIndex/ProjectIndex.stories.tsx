@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, within } from 'storybook/test';
 
+import { NextStepHint } from '../../../layout';
 import { StoryPage } from '../internal/StoryPage';
 import { ProjectIndex, ProjectsMapSlot } from './ProjectIndex';
 import { groups, quietGroups } from './ProjectIndex.fixtures';
@@ -106,4 +107,34 @@ export const WithMapSlot: Story = {
       </>
     ),
   ],
+};
+
+/**
+ * The first row as the page's next step: after a rest its arrow eases forward and lights (here
+ * after a quarter second; on the site after six).
+ */
+export const NextStep: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  args: {
+    groups: groups.map((group, index) =>
+      index === 0
+        ? { ...group, rows: group.rows.map((r, at) => (at === 0 ? { ...r, nextStep: 1 } : r)) }
+        : group,
+    ),
+  },
+  render: (args) => (
+    <>
+      <ProjectIndex {...args} />
+      <NextStepHint debugIdleMs={250} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const first = canvasElement.querySelector<HTMLElement>('[data-row] a')!;
+    await expect(canvasElement.querySelectorAll('[data-next-step]')).toHaveLength(1);
+    await expect(first).toHaveAttribute('data-next-step', '1');
+    first.scrollIntoView({ block: 'center' });
+    await waitFor(() => expect(first).toHaveAttribute('data-next-step-hint', 'play'), {
+      timeout: 4000,
+    });
+  },
 };

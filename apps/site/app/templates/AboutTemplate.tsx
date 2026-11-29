@@ -240,6 +240,7 @@ export function AboutTemplate({ content, now = null, currentRole = null }: About
             title={next.link.label}
             href={next.link.href}
             linkAs={RouterLink}
+            nextStep={1}
           />
         </ThreadColumn>
       </Container>

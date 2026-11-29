@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import { Container, ThreadScope } from '../../../layout';
+import { Container, NextStepHint, ThreadScope } from '../../../layout';
 import { ContactDoor, type ContactDoorPortal } from './ContactDoor';
 import { portalScene } from './scene';
 import { portalArt } from './storyArt';
@@ -382,5 +382,53 @@ export const PortalReduced: Story = {
     await waitFor(() => expect(document.documentElement).toHaveAttribute('data-motion', 'reduce'));
     const dialog = await openPortal(canvasElement);
     await expect(getComputedStyle(dialog).transitionDuration).toBe('0s');
+  },
+};
+
+/**
+ * The portal as the page's next step: after a rest the spiral speeds up as on hover, holds while
+ * the hint plays, and settles back (here after a quarter second; on the site after six).
+ */
+export const PortalNextStep: Story = {
+  args: { portal, nextStep: 1 },
+  globals: { viewport: { value: 'desktop' } },
+  render: (args) => (
+    <>
+      <ContactDoor {...args} />
+      <NextStepHint debugIdleMs={250} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const button = portalButton(canvasElement);
+    const spiral = spiralOf(canvasElement);
+    await expect(button).toHaveAttribute('data-next-step', '1');
+    await expect(spiral).toHaveAttribute('data-speed', 'rest');
+    await waitFor(() => expect(button).toHaveAttribute('data-next-step-hint', 'play'), {
+      timeout: 3000,
+    });
+    await waitFor(() => expect(spiral).toHaveAttribute('data-speed', 'active'));
+    await waitFor(() => expect(spiral).toHaveAttribute('data-speed', 'rest'), { timeout: 3000 });
+  },
+};
+
+/**
+ * Hovering the portal is engaging it: the hint never plays after, even once the pointer has left
+ * and the visitor rests (so it cannot play while the "Step through?" dialog is open either).
+ */
+export const PortalNextStepEngaged: Story = {
+  ...PortalNextStep,
+  play: async ({ canvasElement }) => {
+    const button = portalButton(canvasElement);
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-next-step-cue]')).toHaveAttribute('data-ready'),
+    );
+    let plays = 0;
+    new MutationObserver(() => {
+      if (button.getAttribute('data-next-step-hint') === 'play') plays += 1;
+    }).observe(button, { attributes: true, attributeFilter: ['data-next-step-hint'] });
+    await userEvent.hover(button);
+    await userEvent.unhover(button);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await expect(plays).toBe(0);
   },
 };

@@ -5,8 +5,11 @@ import {
   cx,
   Heading,
   Label,
+  nextStepAttr,
+  nextStepClass,
   ProjectStateBadge,
   Text,
+  type NextStepOrder,
   type ProjectStateFresh,
   type Status,
 } from '../../../primitives';
@@ -30,6 +33,11 @@ export interface ProjectIndexRow {
   fresh?: ProjectStateFresh | null;
   /** Keep room for the new mark's readout, so nothing shifts when it appears after hydration. */
   reserveMarker?: boolean;
+  /**
+   * A linked row that is one of the page's next steps: its place in the page's order (`true` is
+   * 1). When it hints, its arrow eases forward and lights.
+   */
+  nextStep?: NextStepOrder;
 }
 
 export interface ProjectIndexGroup {
@@ -81,6 +89,7 @@ export function ProjectIndex({
             <ul className="m-0 list-none border-b border-hairline p-0">
               {group.rows.map((row) => {
                 const depth = row.depth ?? 0;
+                const step = row.href ? nextStepAttr(row.nextStep) : undefined;
                 const body = (
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span
@@ -122,13 +131,23 @@ export function ProjectIndex({
                       </svg>
                     ) : null}
                     {row.href ? (
-                      <Link href={row.href} className={cx('group/row no-underline', rowClass)}>
+                      <Link
+                        href={row.href}
+                        data-next-step={step}
+                        className={cx(
+                          'group/row no-underline',
+                          rowClass,
+                          step !== undefined && nextStepClass.target,
+                          step !== undefined && nextStepClass.lit,
+                        )}
+                      >
                         {body}
                         <ArrowIcon
                           size="md"
                           className={cx(
                             'mt-[7px] text-label group-hover/row:translate-x-1 group-hover/row:text-signal group-focus-visible/row:translate-x-1',
                             slide,
+                            step !== undefined && nextStepClass.arrow,
                           )}
                         />
                       </Link>

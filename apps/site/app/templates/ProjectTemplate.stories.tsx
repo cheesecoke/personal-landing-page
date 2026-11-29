@@ -115,6 +115,11 @@ export const NoLiveData: Story = {
     await expect(canvas.getByText('In build')).toBeVisible();
     await expect(canvas.getByText('1,167')).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'Go deeper' })).toBeVisible();
+    // The page's own next step: the hand-off to the next project.
+    const steps = canvasElement.querySelectorAll('[data-next-step]');
+    await expect(steps).toHaveLength(1);
+    await expect(steps[0]!.closest('section')).toHaveAccessibleName();
+    await expect(steps[0]).toHaveAttribute('data-next-step', '1');
   },
 };
 

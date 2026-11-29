@@ -564,3 +564,23 @@ const soundAt = (width: PhoneWidth): Story => ({
 
 export const PhoneSound: Story = soundAt(390);
 export const PhoneSound320: Story = soundAt(320);
+
+/** About and Contact marked as the page's second and third next steps (`nextSteps`). */
+export const NextSteps: Story = {
+  args: { nextSteps: { '/about': 2, '/contact': 3 } },
+  play: async ({ canvasElement }) => {
+    const steps = [...canvasElement.querySelectorAll('[data-next-step]')];
+    await expect(steps.map((step) => step.getAttribute('href'))).toEqual(['/about', '/contact']);
+    await expect(steps.map((step) => step.getAttribute('data-next-step'))).toEqual(['2', '3']);
+  },
+};
+
+/** On a page that is not on the site, the site name (home) is the next step; the menu's copy is not marked. */
+export const HomeAsNextStep: Story = {
+  args: { current: undefined, nextSteps: { '/': 1 } },
+  play: async ({ canvasElement }) => {
+    const steps = [...canvasElement.querySelectorAll('[data-next-step]')];
+    await expect(steps.map((step) => step.getAttribute('href'))).toEqual(['/']);
+    await expect(steps[0]).toHaveAttribute('data-next-step', '1');
+  },
+};

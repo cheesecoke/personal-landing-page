@@ -36,6 +36,42 @@ const ringedLinks = shellLinks.map((link) =>
 /** The header nav's items: with the release ring after Projects while a release is new. */
 export const navLinks = (releaseRing: boolean) => (releaseRing ? ringedLinks : shellLinks);
 
+/** About, then Contact, after the page's own step: the way on from the work. */
+const toAboutThenContact = { '/about': 2, '/contact': 3 } as const;
+
+/** Projects in the header, after the page's hand-off to Contact. */
+const toProjects = { '/projects': 2 } as const;
+
+/** A page that is not on the site: the site name, home, is the way on. */
+const toHome = { '/': 1 } as const;
+
+/**
+ * The header links that are a page's next steps, by `href`, with their place in the page's order.
+ * The page's own step (its main action) is first; these follow.
+ */
+export function navSteps(pathname: string): Readonly<Record<string, number>> | undefined {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (path === '/' || path === '') return toAboutThenContact;
+  // Projects, every project page and the job page.
+  if (path === '/projects' || path.startsWith('/projects/') || path.startsWith('/work/')) {
+    return toAboutThenContact;
+  }
+  if (path === '/about' || path === '/beyond') return toProjects;
+  // Contact's step is its portal, in the page.
+  if (path === '/contact') return undefined;
+  // Any other path is the 404 page.
+  return currentNavHref(path) === undefined ? toHome : undefined;
+}
+
+/**
+ * A page's lead rule for the walk: on a project page, once the visitor has seen another project
+ * page this session, About leads and the next-project hand-off follows. Elsewhere, none.
+ */
+export function navLead(pathname: string): { section: string; to: string } | undefined {
+  const path = pathname.replace(/\/+$/, '');
+  return path.startsWith('/projects/') ? { section: '/projects/', to: '/about' } : undefined;
+}
+
 /**
  * Which nav item a URL belongs to: Home for `/`, Projects for every project page, About for the
  * job page (it is reached from About, as its breadcrumb says), the item itself for About, Beyond

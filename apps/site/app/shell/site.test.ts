@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { pagePaths } from '../paths';
-import { currentNavHref, formatLastUpdate, navLinks, shellLinks } from './site';
+import { currentNavHref, formatLastUpdate, navLead, navLinks, navSteps, shellLinks } from './site';
 
 describe('currentNavHref', () => {
   it('maps every page to its nav item', () => {
@@ -55,5 +55,44 @@ describe('navLinks', () => {
     expect(navLinks(false)).toBe(shellLinks);
     const ringed = navLinks(true).filter((link) => 'ring' in link);
     expect(ringed.map((link) => link.href)).toEqual(['/projects']);
+  });
+});
+
+describe('navSteps', () => {
+  it("marks About and Contact in the header as Home's second and third steps", () => {
+    expect(navSteps('/')).toEqual({ '/about': 2, '/contact': 3 });
+  });
+
+  it("marks About and Contact after the page's own step on Projects, project pages and the job page", () => {
+    for (const path of ['/projects', '/projects/pas/atti/', '/work/titan-intake']) {
+      expect(navSteps(path)).toEqual({ '/about': 2, '/contact': 3 });
+    }
+  });
+
+  it('marks Projects after the hand-off on About and Beyond', () => {
+    expect(navSteps('/about')).toEqual({ '/projects': 2 });
+    expect(navSteps('/beyond/')).toEqual({ '/projects': 2 });
+  });
+
+  it('marks the site name, home, on a page that is not on the site', () => {
+    expect(navSteps('/nope')).toEqual({ '/': 1 });
+    expect(navSteps('/404')).toEqual({ '/': 1 });
+  });
+
+  it('marks no header links on Contact (its step is the portal)', () => {
+    expect(navSteps('/contact')).toBeUndefined();
+  });
+});
+
+describe('navLead', () => {
+  it('lets About lead on a project page once another project was seen', () => {
+    expect(navLead('/projects/pas')).toEqual({ section: '/projects/', to: '/about' });
+    expect(navLead('/projects/pas/atti/')).toEqual({ section: '/projects/', to: '/about' });
+  });
+
+  it('has no lead rule on Projects, Titan Intake or anywhere else', () => {
+    for (const path of ['/projects', '/projects/', '/work/titan-intake', '/', '/about']) {
+      expect(navLead(path)).toBeUndefined();
+    }
   });
 });

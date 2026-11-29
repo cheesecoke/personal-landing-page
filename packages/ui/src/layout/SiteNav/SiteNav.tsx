@@ -1,6 +1,12 @@
 import { useRef, type HTMLAttributes } from 'react';
 
-import { SoundToggle, type SoundToggleLabels, VisuallyHidden } from '../../primitives';
+import {
+  nextStepAttr,
+  nextStepClass,
+  SoundToggle,
+  type SoundToggleLabels,
+  VisuallyHidden,
+} from '../../primitives';
 import { Container } from '../Container/Container';
 import { cx } from '../internal/cx';
 import type { LinkComponent, SiteLink } from '../internal/link';
@@ -54,6 +60,12 @@ export interface SiteNavProps extends HTMLAttributes<HTMLElement> {
    * phone, without opening the menu). Hidden with scripting off, where there is no sound.
    */
   sound?: SiteNavSound;
+  /**
+   * Header links that are this page's next steps, by `href` (`homeHref` for the site name): their
+   * place in the page's order (the page's own steps hold the other places). A hinted link gets a light drawn in under its label. Only
+   * the header row is marked: on a phone the links sit in the closed menu, so the hint passes them.
+   */
+  nextSteps?: Readonly<Record<string, number>>;
 }
 
 const linkMotion = 'motion-ok:transition-colors motion-ok:duration-hover motion-ok:ease-[ease]';
@@ -102,6 +114,7 @@ export function SiteNav({
   locationKey,
   linkAs: Link = 'a',
   sound,
+  nextSteps,
   className,
   ...rest
 }: SiteNavProps) {
@@ -128,7 +141,13 @@ export function SiteNav({
         className="relative flex min-h-14 items-stretch justify-between gap-x-4 border-b md:gap-x-8 border-hairline max-md:noscript:flex-wrap md:min-h-[88px] md:flex-wrap"
       >
         <div ref={homeRef} className="relative flex items-center max-md:noscript:basis-full">
-          <NavMark name={name} href={homeHref} current={isHome} linkAs={Link} />
+          <NavMark
+            name={name}
+            href={homeHref}
+            current={isHome}
+            linkAs={Link}
+            nextStep={nextStepAttr(nextSteps?.[homeHref])}
+          />
         </div>
         <div
           ref={linksRef}
@@ -136,17 +155,22 @@ export function SiteNav({
         >
           {items.map((item) => {
             const on = item.href === current;
+            const step = nextStepAttr(nextSteps?.[item.href]);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 data-nav-item={item.href}
                 aria-current={on ? 'page' : undefined}
+                data-next-step={step}
                 className={cx(
                   'relative flex h-12 items-center px-3 type-nav no-underline hover:text-signal md:h-auto md:min-h-touch',
                   on ? 'text-primary' : item.quiet ? 'text-label' : 'text-secondary',
                   item.ring && 'gap-1.5',
                   linkMotion,
+                  step !== undefined && nextStepClass.target,
+                  step !== undefined && nextStepClass.underline,
+                  step !== undefined && '[--next-step-inset:--spacing(3)]',
                 )}
               >
                 {item.label}

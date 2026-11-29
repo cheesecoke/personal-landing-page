@@ -298,17 +298,17 @@ export const fresh = {
 export type FreshKind = keyof typeof fresh.life;
 
 /**
- * The next-step hint: when the visitor rests, the page's most likely next action draws the eye
- * once, then rests. Times in milliseconds. Design and code share these numbers.
+ * The next-step hint: when the visitor rests, the page's next steps draw the eye in order, one per
+ * rest, once each, then the page is quiet. Times in milliseconds. Design and code share these numbers.
  */
 export const nudge = {
   /** No pointer, key, wheel, scroll or touch for this long counts as resting. */
   idle: 6000,
-  /** While the visitor keeps resting, the soonest the hint plays again (from the last start). */
-  repeat: 12000,
-  /** Most hints in one page view, the in-place hint and the scroll cue together. */
-  plays: 3,
-  /** How much of the target's height must be on screen for the in-place hint. */
+  /** While the visitor keeps resting: from the end of one step's hint to the start of the next. */
+  gap: 6000,
+  /** No scroll for this long before the scroll cue may play. */
+  cueQuiet: 12000,
+  /** How much of a step's height must be on screen for the in-place hint. */
   inView: 0.6,
 } as const;
 
