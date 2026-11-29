@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { pageMeta, pageUrl, strayPageMeta } from './meta';
+import { pagePaths } from '../paths';
+import { pageMeta, pageUrl, siteOrigin, strayPageMeta } from './meta';
+
+// Production serves the www host; the bare domain redirects to it. The canonical link, og:url and
+// the sitemap (written from the canonical links) must all name the host that answers with a 200.
+describe('siteOrigin', () => {
+  it('is the www host over https', () => {
+    expect(siteOrigin).toBe('https://www.chasewcole.com');
+  });
+
+  it('is where every page says it lives', () => {
+    for (const path of pagePaths) {
+      const meta = pageMeta({ path });
+      const url = `${siteOrigin}${path}`;
+      expect(meta).toContainEqual({ tagName: 'link', rel: 'canonical', href: url });
+      expect(meta).toContainEqual({ property: 'og:url', content: url });
+    }
+  });
+});
 
 describe('pageMeta', () => {
   it('gives a page its title, description, canonical address and preview tags', () => {
