@@ -153,13 +153,23 @@ export interface AboutTemplateProps {
   now?: NowEntry | null;
   /** Live data: the current role. Without it the current job's ring shows the hand-written line. */
   currentRole?: CurrentRole | null;
+  /**
+   * The portrait's cyberware switch changed the look: `animated` while the transformation clip
+   * plays it, false for a swap of the stills. The route answers it with a sound.
+   */
+  onCyberware?: (on: boolean, animated: boolean) => void;
 }
 
 /**
  * About: the chapters as growth rings (the page title is theirs), the person, the tools, the Now
  * line when there is one, and the hand-off.
  */
-export function AboutTemplate({ content, now = null, currentRole = null }: AboutTemplateProps) {
+export function AboutTemplate({
+  content,
+  now = null,
+  currentRole = null,
+  onCyberware,
+}: AboutTemplateProps) {
   const { rings, person, tools, next } = content;
   const [lead, ...rest] = person.paragraphs;
   const looks = toPortraitLooks(person.portrait);
@@ -191,14 +201,22 @@ export function AboutTemplate({ content, now = null, currentRole = null }: About
             className="mt-30"
             aria-label={person.label}
             portrait={
-              <Portrait
-                normal={looks.normal}
-                cyber={looks.cyber}
-                toggleLabel={person.portrait.toggle.label}
-                onLabel={person.portrait.toggle.on}
-                offLabel={person.portrait.toggle.off}
-                caption={person.portrait.caption}
-              />
+              // The switch has its own power-up and power-down sounds, so no plain click as well.
+              <div data-ui-sound="none" className="contents">
+                <Portrait
+                  normal={looks.normal}
+                  cyber={looks.cyber}
+                  toggleLabel={person.portrait.toggle.label}
+                  onLabel={person.portrait.toggle.on}
+                  offLabel={person.portrait.toggle.off}
+                  caption={person.portrait.caption}
+                  onLookChange={
+                    onCyberware
+                      ? (look, animated) => onCyberware(look === 'cyber', animated)
+                      : undefined
+                  }
+                />
+              </div>
             }
             lead={lead ? renderParagraph(lead) : null}
             body={
