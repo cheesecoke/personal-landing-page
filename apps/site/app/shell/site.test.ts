@@ -69,9 +69,17 @@ describe('navSteps', () => {
     }
   });
 
-  it('marks no header links where the route has none yet', () => {
-    expect(navSteps('/nope')).toBeUndefined();
+  it('marks Projects after the hand-off on About and Beyond', () => {
+    expect(navSteps('/about')).toEqual({ '/projects': 2 });
+    expect(navSteps('/beyond/')).toEqual({ '/projects': 2 });
+  });
+
+  it('marks the site name, home, on a page that is not on the site', () => {
+    expect(navSteps('/nope')).toEqual({ '/': 1 });
+    expect(navSteps('/404')).toEqual({ '/': 1 });
+  });
+
+  it('marks no header links on Contact (its step is the portal)', () => {
     expect(navSteps('/contact')).toBeUndefined();
-    expect(navSteps('/about')).toBeUndefined();
   });
 });

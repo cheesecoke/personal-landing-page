@@ -39,6 +39,12 @@ export const navLinks = (releaseRing: boolean) => (releaseRing ? ringedLinks : s
 /** About, then Contact, after the page's own step: the way on from the work. */
 const toAboutThenContact = { '/about': 2, '/contact': 3 } as const;
 
+/** Projects in the header, after the page's hand-off to Contact. */
+const toProjects = { '/projects': 2 } as const;
+
+/** A page that is not on the site: the site name, home, is the way on. */
+const toHome = { '/': 1 } as const;
+
 /**
  * The header links that are a page's next steps, by `href`, with their place in the page's order.
  * The page's own step (its main action) is first; these follow.
@@ -50,7 +56,11 @@ export function navSteps(pathname: string): Readonly<Record<string, number>> | u
   if (path === '/projects' || path.startsWith('/projects/') || path.startsWith('/work/')) {
     return toAboutThenContact;
   }
-  return undefined;
+  if (path === '/about' || path === '/beyond') return toProjects;
+  // Contact's step is its portal, in the page.
+  if (path === '/contact') return undefined;
+  // Any other path is the 404 page.
+  return currentNavHref(path) === undefined ? toHome : undefined;
 }
 
 /**
