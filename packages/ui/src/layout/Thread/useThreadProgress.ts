@@ -78,6 +78,9 @@ export function useThreadProgress(
     let geo: Geometry | null = null;
     let scrollFrame = 0;
     let measureFrame = 0;
+    let checkFrame = 0;
+    // The scope's height at the last measure, to catch a change the ResizeObserver cannot see.
+    let measuredHeight = -1;
     let scroller: HTMLElement | null = null;
     let bound = false;
     let userMoved = false;
@@ -167,6 +170,7 @@ export function useThreadProgress(
         if (box.width > 0) nodes.push({ el, y: box.top + box.height / 2 + offset });
       }
       nodes.sort((a, b) => a.y - b.y);
+      measuredHeight = scope.getBoundingClientRect().height;
       // The thread ends at the last node, or at the foot of a rail that runs on past it.
       let end = nodes.at(-1)?.y ?? 0;
       for (const rail of rails) end = Math.max(end, rail.top + rail.height);
@@ -179,6 +183,18 @@ export function useThreadProgress(
         ys: nodes.map((node) => node.y),
       };
       update();
+      /*
+       * The ResizeObserver compares sizes at frame boundaries. A measure queued by anything else (a
+       * resize, a font, the page loading) can catch the page while it is briefly taller or shorter
+       * (an expander opened and closed within one frame), and the observer then sees no change and
+       * never asks again. Check once on the next frame that the height still matches.
+       */
+      if (!checkFrame) {
+        checkFrame = requestAnimationFrame(() => {
+          checkFrame = 0;
+          if (!disposed && scope.getBoundingClientRect().height !== measuredHeight) queueMeasure();
+        });
+      }
     };
 
     const queueMeasure = () => {
@@ -252,6 +268,7 @@ export function useThreadProgress(
       disposed = true;
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
       if (measureFrame) cancelAnimationFrame(measureFrame);
+      if (checkFrame) cancelAnimationFrame(checkFrame);
       cancelAnimationFrame(hashFrame);
       window.clearTimeout(hashTimer);
       if (bound) (scroller ?? window).removeEventListener('scroll', onScroll);
