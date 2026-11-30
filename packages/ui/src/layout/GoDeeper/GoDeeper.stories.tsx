@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
+import { eachFrameUntil } from '../../storyWaits';
 import { Container } from '../Container/Container';
 import { Thread, ThreadColumn, ThreadScope } from '../Thread/Thread';
 import { GoDeeper, type GoDeeperItem } from './GoDeeper';
@@ -94,8 +95,12 @@ export const Default: Story = {
     await expect(row).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(row);
     await expect(row).toHaveAttribute('aria-expanded', 'true');
-    const list = (await canvas.findAllByRole('list', { name: 'Dated artifacts' }))[0]!;
-    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
+    // The open row's body turns visible as its transition starts, on the next rendered frame.
+    await eachFrameUntil(() =>
+      expect(canvas.getAllByRole('list', { name: 'Dated artifacts' }).length).toBeGreaterThan(0),
+    );
+    const list = canvas.getAllByRole('list', { name: 'Dated artifacts' })[0]!;
+    await eachFrameUntil(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
     await expect(list.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-05');
     await userEvent.click(row);
     await expect(row).toHaveAttribute('aria-expanded', 'false');

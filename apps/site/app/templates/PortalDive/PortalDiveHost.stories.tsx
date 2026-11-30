@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { bestStore } from '@cwc/dive/react';
+import { onDomUntil } from '@cwc/ui/story-waits';
 
 import contact from '../../../content/hand/contact.json';
 import { FakeAudio, FakeAudioContext } from '../../sound/fakeAudio';
@@ -63,6 +64,15 @@ type Story = StoryObj<typeof meta>;
 const portal = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('[data-demo-portal]')!;
 const overlay = (root: HTMLElement) =>
   root.ownerDocument.querySelector<HTMLDialogElement>('[data-portal-dive]')!;
+
+/**
+ * A button inside the overlay once the game has loaded. The game is a lazy chunk, which on a busy
+ * machine can take longer than any fixed budget to arrive: this waits on the DOM, with no budget.
+ */
+async function loadedButton(dialog: HTMLElement, name: string) {
+  await onDomUntil(dialog, () => within(dialog).getByRole('button', { name }));
+  return within(dialog).getByRole('button', { name });
+}
 
 async function openOverlay(root: HTMLElement) {
   await userEvent.click(portal(root));
@@ -125,7 +135,7 @@ export const Open: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvasElement }) => {
     const dialog = await openOverlay(canvasElement);
-    const start = await within(dialog).findByRole('button', { name: 'Start' });
+    const start = await loadedButton(dialog, 'Start');
     await waitFor(() => expect(start).toHaveFocus());
     await userEvent.click(within(dialog).getByRole('button', { name: 'Exit' }));
     await closedToPortal(canvasElement);
@@ -137,7 +147,7 @@ export const Escape: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvasElement }) => {
     const dialog = await openOverlay(canvasElement);
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Start' }));
+    await userEvent.click(await loadedButton(dialog, 'Start'));
     await userEvent.keyboard('{Escape}');
     await closedToPortal(canvasElement);
   },
@@ -167,7 +177,7 @@ export const BackToContact: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await openOverlay(canvasElement);
     // The loading view has a way back too: wait for the game's end screen.
-    await within(dialog).findByRole('button', { name: 'Dive again' });
+    await loadedButton(dialog, 'Dive again');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Back to Contact' }));
     await closedToPortal(canvasElement);
   },
@@ -202,7 +212,7 @@ export const Phone: Story = {
   globals: { viewport: { value: 'phone' } },
   play: async ({ canvasElement }) => {
     const dialog = await openOverlay(canvasElement);
-    await within(dialog).findByRole('button', { name: 'Start' });
+    await loadedButton(dialog, 'Start');
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },
 };
@@ -238,7 +248,7 @@ export const SoundStopsOnClose: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvasElement }) => {
     const dialog = await openOverlay(canvasElement);
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Start' }));
+    await userEvent.click(await loadedButton(dialog, 'Start'));
     const audio = made.at(-2)!;
     await expect(audio.paused).toBe(false);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Exit' }));
@@ -315,7 +325,7 @@ export const AmbienceHandOff: Story = {
     await expect(ambience.held).toBe(0);
     const dialog = await openOverlay(canvasElement);
     await expect(ambience.held).toBe(1);
-    await within(dialog).findByRole('button', { name: 'Start' });
+    await loadedButton(dialog, 'Start');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Exit' }));
     await closedToPortal(canvasElement);
     await expect(ambience.held).toBe(0);

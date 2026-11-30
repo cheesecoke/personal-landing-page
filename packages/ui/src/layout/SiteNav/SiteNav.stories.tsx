@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
+import { eachFrameUntil, settled } from '../../storyWaits';
 import { SiteNav, type SiteNavItem, type SiteNavProps } from './SiteNav';
 
 const items: SiteNavItem[] = [
@@ -31,9 +32,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const timeline = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-nav-timeline]')!;
-const settled = async (el: HTMLElement) => {
-  await Promise.all(el.getAnimations().map((animation) => animation.finished));
-};
 /** Distance from the row's left edge to the centre of an element. */
 const centreOf = (root: HTMLElement, el: Element) => {
   const row = timeline(root).parentElement!.getBoundingClientRect();
@@ -44,7 +42,7 @@ const centreOf = (root: HTMLElement, el: Element) => {
 const endsAtCurrent = async (root: HTMLElement) => {
   const current = root.querySelector('[aria-current="page"]')!;
   const target = current.hasAttribute('data-nav-item') ? current : current.parentElement!;
-  await waitFor(async () => {
+  await eachFrameUntil(async () => {
     await settled(timeline(root));
     const width = timeline(root).getBoundingClientRect().width;
     await expect(Math.abs(width - centreOf(root, target))).toBeLessThanOrEqual(0.5);
@@ -63,7 +61,7 @@ const travelTo = async (root: HTMLElement, button: HTMLElement) => {
   );
   await userEvent.click(button);
   await started;
-  while (line.getAnimations().length > 0) await settled(line);
+  await settled(line);
   const current = root.querySelector('[aria-current="page"]')!;
   const target = current.hasAttribute('data-nav-item') ? current : current.parentElement!;
   await expect(
@@ -146,7 +144,7 @@ export const Travel: Story = {
     const canvas = within(canvasElement);
     await endsAtCurrent(canvasElement);
     // After the first paint, the line's width is what animates.
-    await waitFor(() =>
+    await eachFrameUntil(() =>
       expect(getComputedStyle(timeline(canvasElement)).transitionProperty).toBe('width'),
     );
     for (const name of ['Go to Contact', 'Go to About', 'Go to Projects', 'Go to Home']) {
@@ -161,7 +159,7 @@ export const Reduced: Story = {
   globals: { motion: 'reduce' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => expect(document.documentElement.dataset.motion).toBe('reduce'));
+    await eachFrameUntil(() => expect(document.documentElement.dataset.motion).toBe('reduce'));
     await userEvent.click(canvas.getByRole('button', { name: 'Go to Contact' }));
     await expect(getComputedStyle(timeline(canvasElement)).transitionDuration).toBe('0s');
     await endsAtCurrent(canvasElement);
@@ -414,7 +412,7 @@ export const PhoneRouteChange: Story = {
   play: async ({ canvasElement }) => {
     await openMenu(canvasElement);
     window.dispatchEvent(new Event(NAVIGATE));
-    await waitFor(() => closedMenu(canvasElement));
+    await eachFrameUntil(() => closedMenu(canvasElement));
   },
 };
 
@@ -424,7 +422,7 @@ export const PhoneReduced: Story = {
   args: { current: '/about' },
   globals: { ...phoneStory(390).globals, motion: 'reduce' },
   play: async ({ canvasElement }) => {
-    await waitFor(() => expect(document.documentElement.dataset.motion).toBe('reduce'));
+    await eachFrameUntil(() => expect(document.documentElement.dataset.motion).toBe('reduce'));
     const panel = await openMenu(canvasElement);
     await expect(getComputedStyle(panel).transitionDuration).toBe('0s');
     const line = panel.querySelector('[data-nav-menu-timeline]')!;

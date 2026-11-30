@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
+import { onDomUntil } from '../../../storyWaits';
 import { BranchRings, type RingData } from './BranchRings';
 
 const ring = (label: string, weight: RingData['weight'], text: string): RingData => ({
@@ -141,9 +142,13 @@ export const ArcDraw: Story = {
   ],
   play: async ({ canvasElement }) => {
     const panel = canvasElement.querySelector('section')!;
-    await waitFor(() => expect(panel).toHaveAttribute('data-arc', 'armed'));
+    await onDomUntil(document.documentElement, () =>
+      expect(panel).toHaveAttribute('data-arc', 'armed'),
+    );
     panel.scrollIntoView();
-    await waitFor(() => expect(panel).toHaveAttribute('data-arc', 'in'));
+    await onDomUntil(document.documentElement, () =>
+      expect(panel).toHaveAttribute('data-arc', 'in'),
+    );
   },
 };
 

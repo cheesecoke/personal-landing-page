@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button, HandoffLink, TextLink } from '../../primitives';
+import { onDomUntil } from '../../storyWaits';
 import { SiteNav } from '../SiteNav/SiteNav';
 import { NextStepHint } from './NextStepHint';
 
@@ -12,9 +13,13 @@ import { NextStepHint } from './NextStepHint';
 const IDLE = 250;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Waits until the hint's listeners are on the page (they load after hydration). */
+/**
+ * Waits until the hint's listeners are on the page. They load with a dynamic import, which on a
+ * busy machine can take longer than any fixed budget: this resolves the moment the cue is marked
+ * ready, with no budget and no delay (the rest is timed from that moment).
+ */
 const ready = (canvasElement: HTMLElement) =>
-  waitFor(() =>
+  onDomUntil(canvasElement, () =>
     expect(canvasElement.querySelector('[data-next-step-cue]')).toHaveAttribute('data-ready'),
   );
 
@@ -68,6 +73,8 @@ export const PlaysAfterRest: Story = {
   play: async ({ canvasElement }) => {
     const link = target(canvasElement);
     await expect(link).toHaveAttribute('data-next-step');
+    // The rest is timed from when the listeners load: wait for them before timing it.
+    await ready(canvasElement);
     await waitFor(() => expect(link).toHaveAttribute('data-next-step-hint', 'play'), {
       timeout: IDLE * 6,
     });
@@ -77,18 +84,23 @@ export const PlaysAfterRest: Story = {
   },
 };
 
-/** Moving the pointer keeps restarting the rest; the hint waits for a full rest after it. */
+/**
+ * Moving the pointer keeps restarting the rest; the hint waits for a full rest after it. The rest
+ * here is a whole second against moves every eighth of one, so a timer that fires late on a busy
+ * machine cannot open a real gap between moves.
+ */
 export const ActivityResets: Story = {
+  args: { debugIdleMs: 1000 },
   play: async ({ canvasElement }) => {
     await ready(canvasElement);
     const link = target(canvasElement);
     const count = countPlays(link, 'data-next-step-hint');
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 12; step += 1) {
       window.dispatchEvent(new PointerEvent('pointermove'));
-      await pause(IDLE / 2);
+      await pause(125);
     }
     await expect(count.plays).toBe(0);
-    await waitFor(() => expect(count.plays).toBe(1), { timeout: IDLE * 6 });
+    await onDomUntil(link, () => expect(count.plays).toBe(1));
   },
 };
 

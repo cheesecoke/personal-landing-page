@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { eachFrameUntil } from '../../storyWaits';
 import { Text } from '../Text/Text';
 import { Expander, ExpanderGroup } from './Expander';
 
@@ -52,7 +53,10 @@ export const Toggles: Story = {
     const button = canvas.getByRole('button', { name: /What I’m building/ });
     await userEvent.click(button);
     await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(await canvas.findByRole('region', { name: /What I’m building/ })).toBeVisible();
+    // The body turns visible when its transition starts, on the next rendered frame.
+    await eachFrameUntil(() =>
+      expect(canvas.getByRole('region', { name: /What I’m building/ })).toBeVisible(),
+    );
     await userEvent.keyboard('{Enter}');
     await expect(button).toHaveAttribute('aria-expanded', 'false');
   },

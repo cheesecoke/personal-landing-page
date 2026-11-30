@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 
+import { eachFrameUntil, onDomUntil } from '../../../storyWaits';
 import type { LogEntryData } from '../LogEntry/LogEntry';
 import { ShootList } from '../ShootList/ShootList';
 import { CaptainsLog } from './CaptainsLog';
@@ -228,7 +229,9 @@ export const Long: Story = {
     await expect(canvas.queryByText('Atti goes live on Telegram.')).not.toBeVisible();
     await userEvent.click(row);
     await expect(row).toHaveAttribute('aria-expanded', 'true');
-    await waitFor(() => expect(canvas.getByText('Atti goes live on Telegram.')).toBeVisible());
+    await eachFrameUntil(() =>
+      expect(canvas.getByText('Atti goes live on Telegram.')).toBeVisible(),
+    );
     await expect(canvasElement.querySelectorAll('[data-log-entry]')).toHaveLength(6);
     await expect(glowing(canvasElement)).toHaveLength(1);
   },
@@ -254,11 +257,11 @@ export const RiseIn: Story = {
   ],
   play: async ({ canvasElement }) => {
     const log = canvasElement.querySelector('section')!;
-    await waitFor(() => expect(log).toHaveAttribute('data-rise', 'armed'));
+    await onDomUntil(log, () => expect(log).toHaveAttribute('data-rise', 'armed'));
     await expect(getComputedStyle(log.querySelector('[data-log-entry]')!).opacity).toBe('0');
     log.scrollIntoView();
-    await waitFor(() => expect(log).toHaveAttribute('data-rise', 'in'));
-    await waitFor(() =>
+    await onDomUntil(log, () => expect(log).toHaveAttribute('data-rise', 'in'));
+    await eachFrameUntil(() =>
       expect(getComputedStyle(log.querySelector('[data-log-entry]')!).opacity).toBe('1'),
     );
   },
