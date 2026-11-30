@@ -1,5 +1,11 @@
 {
   "schemaVersion": 1,
+  "share": {
+    "src": "/media/share/share.jpg",
+    "width": 1200,
+    "height": 630,
+    "alt": "Chase Cole, Software engineer, beside a tree stump whose rings are lit"
+  },
   "footer": {
     "name": "Chase Cole",
     "role": "Senior Software Engineer, AI · Titan Intake",
