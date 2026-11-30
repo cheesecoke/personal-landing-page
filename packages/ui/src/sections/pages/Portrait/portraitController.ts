@@ -191,8 +191,11 @@ export class PortraitController {
       next.style.zIndex = String(++this.layer);
       next.style.opacity = '1';
       next.dataset.shown = '';
-      // Once the fade is done, hide and pause every clip that is not the one showing.
+      // Once the fade is done, hide and pause every clip that is not the one showing. If another
+      // clip was asked for meanwhile, leave it to that one: it has not been revealed yet, and
+      // hiding everything now would show the still for a moment.
       window.setTimeout(() => {
+        if (this.shown !== name) return;
         PORTRAIT_CLIPS.forEach((otherName) => {
           const video = this.clip(otherName);
           if (video && otherName !== this.shown) {
