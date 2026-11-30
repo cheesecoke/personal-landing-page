@@ -204,6 +204,9 @@ export function DiveGame({
     fxRef.current = createFx();
     heldRef.current = [];
     endedRef.current = false;
+    // Show the run's lives and progress now, not on the first animation frame: frames can be late
+    // (a busy machine, a hidden tab) and the readout is true as soon as the run is laid out.
+    syncHud();
     wakeRef.current();
     // `autoStart` is read once per run on purpose: flipping it later does not restart the run.
     // eslint-disable-next-line react-hooks/exhaustive-deps

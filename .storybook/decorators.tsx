@@ -6,6 +6,12 @@ import { FreshnessProvider } from '@cwc/content/react';
 
 import { resolveSiteDate } from './site-date';
 
+const setRootData = (name: string, value: string | undefined) => {
+  const root = document.documentElement;
+  if (value === undefined) delete root.dataset[name];
+  else root.dataset[name] = value;
+};
+
 /** Mirror a toolbar value onto `<html data-*>`; `undefined` removes the attribute. */
 function RootData({
   name,
@@ -16,11 +22,11 @@ function RootData({
   value: string | undefined;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    const root = document.documentElement;
-    if (value === undefined) delete root.dataset[name];
-    else root.dataset[name] = value;
-  }, [name, value]);
+  // Set while rendering, before the story's own components render and run their effects. An
+  // effect here would land after the story's effects (a parent's effects run after its
+  // children's), so a reduced-motion story would first open, fade or rise with motion on.
+  setRootData(name, value);
+  useEffect(() => setRootData(name, value), [name, value]);
   return children;
 }
 
