@@ -18,6 +18,7 @@ import type { Route } from './+types/root';
 import stylesheet from './app.css?url';
 import { handContent } from './content/hand.server';
 import { freshCandidates, liveContent } from './content/live.server';
+import { shareImageMeta } from './content/meta';
 import { AppShell } from './shell/AppShell';
 import { motionMirrorScript } from './shell/motion';
 import { pageTitle, PlaceholderPage } from './shell/PlaceholderPage';
@@ -39,8 +40,10 @@ export const links: Route.LinksFunction = () => [
  */
 export function loader() {
   const live = liveContent();
+  const { site } = handContent();
   return {
-    footer: handContent().site.footer,
+    footer: site.footer,
+    share: site.share,
     lastUpdate: live.meta?.publishedAt ?? null,
     fresh: freshCandidates(live.projects),
   };
@@ -60,6 +63,7 @@ function Shell({ data, children }: { data: ShellData; children: ReactNode }) {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
+  const share = useRouteLoaderData<typeof loader>('root')?.share;
   return (
     // The script below sets `data-motion` on this element before React hydrates it.
     <html lang="en" suppressHydrationWarning>
@@ -70,6 +74,15 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* Sets `data-sound="off"` for a visitor who turned sound off, so the header shows it. */}
         <script dangerouslySetInnerHTML={{ __html: soundMirrorScript }} />
         <Meta />
+        {share
+          ? shareImageMeta(share).map((tag) =>
+              'property' in tag ? (
+                <meta key={tag.property} property={tag.property} content={tag.content} />
+              ) : (
+                <meta key={tag.name} name={tag.name} content={tag.content} />
+              ),
+            )
+          : null}
         <Links />
       </head>
       <body>

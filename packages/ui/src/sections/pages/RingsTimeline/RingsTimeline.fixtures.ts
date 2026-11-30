@@ -30,7 +30,7 @@ export const chapters: RingsItem[] = [
   {
     id: 'roots',
     label: 'Roots',
-    summary: 'I came to engineering through design, and I still think like an artist.',
+    summary: 'I came to engineering through design, and it still shapes how I build.',
     rings: [0, 1],
     marker: 'root',
     gapBefore: true,
@@ -50,7 +50,7 @@ export const chapters: RingsItem[] = [
     label: 'TrueCar',
     years: '2014–2019',
     summary:
-      'The go-to frontend engineer on a platform migration for 600+ partners. Two hackathon wins.',
+      'The go-to engineer for the UI on a platform migration for 600+ partners. Two hackathon wins.',
     rings: [2],
     gapBefore: true,
     details: [
@@ -60,7 +60,7 @@ export const chapters: RingsItem[] = [
       },
       {
         lead: 'The MPP migration.',
-        text: 'The company moved its Multi-Partner Platform off a legacy stack to React/Redux, with Node.js middleware and Cypress test coverage. I was the go-to CSS and frontend engineer, which is why they pulled me onto it. I led the frontend side: the assets, the components, and a one-to-one check of the new build against the legacy code. The platform got faster, more reliable, and quicker to release for every partner on it.',
+        text: 'The company moved its Multi-Partner Platform off a legacy stack to React/Redux, with Node.js middleware and Cypress test coverage. I was the go-to engineer for CSS and the UI, which is why they pulled me onto it. I led the client side: the assets, the components, and a one-to-one check of the new build against the legacy code. The platform got faster, more reliable, and quicker to release for every partner on it.',
       },
       {
         lead: 'Hackathon winner.',
@@ -68,7 +68,7 @@ export const chapters: RingsItem[] = [
       },
       {
         lead: 'Mentoring.',
-        text: 'I shared frontend practices through pairing and code reviews, and I mentored the junior developers coming up behind me.',
+        text: 'I shared engineering practices through pairing and code reviews, and I mentored the junior developers coming up behind me.',
       },
     ],
   },
@@ -85,7 +85,7 @@ export const chapters: RingsItem[] = [
       },
       {
         lead: 'Legacy to React.',
-        text: 'I owned the migration of the legacy frontend to React.',
+        text: 'I owned the migration of the legacy web app to React.',
       },
       {
         lead: 'Shared component library.',
@@ -133,8 +133,8 @@ export const chapters: RingsItem[] = [
         text: 'I owned the core dealer tools end to end in React/TypeScript. I built custom UI components and hardened the API integrations so the tools held up for dealer partners.',
       },
       {
-        lead: 'A modern frontend.',
-        text: 'I worked with product, design, and backend to rebuild the frontend architecture around reusable components and responsive design. Features shipped faster, and the UI became consistent across the platform.',
+        lead: 'A modern UI architecture.',
+        text: 'I worked with product, design, and backend to rebuild the UI architecture around reusable components and responsive design. Features shipped faster, and the UI became consistent across the platform.',
       },
     ],
   },

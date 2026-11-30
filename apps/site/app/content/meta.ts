@@ -32,7 +32,31 @@ export function pageMeta({
     { property: 'og:title', content: fullTitle },
     ...(description ? [{ property: 'og:description', content: description }] : []),
     { property: 'og:url', content: url },
-    { name: 'twitter:card', content: 'summary' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ];
+}
+
+/** The link-preview image, as hand content gives it (`site.json`). */
+export interface ShareImage {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+/**
+ * The tags that put the share image on a link preview. Every page carries them: the root layout
+ * renders them after the page's own head, since a route's `meta` replaces its parent's.
+ */
+export function shareImageMeta({ src, width, height, alt }: ShareImage) {
+  const url = new URL(src, siteOrigin).href;
+  return [
+    { property: 'og:image', content: url },
+    { property: 'og:image:width', content: String(width) },
+    { property: 'og:image:height', content: String(height) },
+    { property: 'og:image:alt', content: alt },
+    { name: 'twitter:image', content: url },
+    { name: 'twitter:image:alt', content: alt },
   ];
 }
 
