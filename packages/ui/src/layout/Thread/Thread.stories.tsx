@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
-import { expect, waitFor } from 'storybook/test';
+import { expect } from 'storybook/test';
 
+import { onDomUntil } from '../../storyWaits';
 import { Container } from '../Container/Container';
 import { Thread, ThreadColumn, ThreadNode, ThreadScope, ThreadSection } from './Thread';
 
@@ -83,7 +84,7 @@ const fillOf = (root: HTMLElement) =>
 /** Scroll 0: first node on. Scroll down: no node is skipped. Max scroll: last node on, rest past. */
 async function followsTheReader({ canvasElement }: { canvasElement: HTMLElement }) {
   window.scrollTo(0, 0);
-  await waitFor(() =>
+  await onDomUntil(document.documentElement, () =>
     expect(nodeStates(canvasElement)).toEqual(['on', 'next', 'next', 'next', 'next']),
   );
 
@@ -104,11 +105,11 @@ async function followsTheReader({ canvasElement }: { canvasElement: HTMLElement 
   }
 
   window.scrollTo(0, max);
-  await waitFor(() =>
+  await onDomUntil(document.documentElement, () =>
     expect(nodeStates(canvasElement)).toEqual(['past', 'past', 'past', 'past', 'on']),
   );
   // The fill is complete at max scroll.
-  await waitFor(() => expect(fillOf(canvasElement)).toBe(1));
+  await onDomUntil(document.documentElement, () => expect(fillOf(canvasElement)).toBe(1));
   window.scrollTo(0, 0);
 }
 
@@ -135,7 +136,9 @@ export const Reduced: Story = {
     await followsTheReader({ canvasElement });
     const node = canvasElement.querySelector('[data-thread-node]');
     const fill = canvasElement.querySelector('[data-thread-fill]');
-    await waitFor(() => expect(document.documentElement.dataset.motion).toBe('reduce'));
+    await onDomUntil(document.documentElement, () =>
+      expect(document.documentElement.dataset.motion).toBe('reduce'),
+    );
     await expect(getComputedStyle(node!).transitionDuration).toBe('0s');
     await expect(getComputedStyle(fill!).transitionDuration).toBe('0s');
   },
@@ -152,8 +155,10 @@ export const ShortPage: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
-    await waitFor(() => expect(nodeStates(canvasElement)).toEqual(['past', 'on']));
-    await waitFor(() => expect(fillOf(canvasElement)).toBe(1));
+    await onDomUntil(document.documentElement, () =>
+      expect(nodeStates(canvasElement)).toEqual(['past', 'on']),
+    );
+    await onDomUntil(document.documentElement, () => expect(fillOf(canvasElement)).toBe(1));
   },
 };
 
@@ -186,9 +191,13 @@ export const Column: Story = {
   ),
   play: async ({ canvasElement }) => {
     window.scrollTo(0, 0);
-    await waitFor(() => expect(nodeStates(canvasElement)).toEqual(['on', 'next']));
+    await onDomUntil(document.documentElement, () =>
+      expect(nodeStates(canvasElement)).toEqual(['on', 'next']),
+    );
     window.scrollTo(0, maxScroll());
-    await waitFor(() => expect(nodeStates(canvasElement)).toEqual(['past', 'on']));
+    await onDomUntil(document.documentElement, () =>
+      expect(nodeStates(canvasElement)).toEqual(['past', 'on']),
+    );
     window.scrollTo(0, 0);
   },
 };
@@ -265,11 +274,17 @@ export const Remeasures: Story = {
   ),
   play: async ({ canvasElement }) => {
     // Short page: everything lit.
-    await waitFor(() => expect(nodeStates(canvasElement)).toEqual(['past', 'on']));
+    await onDomUntil(document.documentElement, () =>
+      expect(nodeStates(canvasElement)).toEqual(['past', 'on']),
+    );
     canvasElement.querySelector('details')!.open = true;
     // Now it scrolls: at the top only the first node is on.
-    await waitFor(() => expect(nodeStates(canvasElement)).toEqual(['on', 'next']));
+    await onDomUntil(document.documentElement, () =>
+      expect(nodeStates(canvasElement)).toEqual(['on', 'next']),
+    );
     canvasElement.querySelector('details')!.open = false;
-    await waitFor(() => expect(nodeStates(canvasElement)).toEqual(['past', 'on']));
+    await onDomUntil(document.documentElement, () =>
+      expect(nodeStates(canvasElement)).toEqual(['past', 'on']),
+    );
   },
 };
