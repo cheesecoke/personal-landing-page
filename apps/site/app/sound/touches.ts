@@ -105,9 +105,12 @@ export function createTouches({
     ticked.set(el, t);
     cue('tick');
   };
+  // Only the portal itself being left ends the hum: a pointer crossing other elements (as a layout
+  // shift under a still cursor makes it) or another control losing focus says nothing about it.
   const leave = (event: Event) => {
+    if (!humming?.contains(event.target as Node | null)) return;
     const to = (event as FocusEvent).relatedTarget as Node | null;
-    if (humming && !humming.contains(to)) {
+    if (!humming.contains(to)) {
       humming = null;
       hum(false);
     }
