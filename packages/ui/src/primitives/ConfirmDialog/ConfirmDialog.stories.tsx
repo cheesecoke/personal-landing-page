@@ -167,10 +167,10 @@ export const Reduced: Story = {
   globals: { motion: 'reduce' },
   play: async ({ canvasElement }) => {
     const dialog = dialogOf(canvasElement);
-    // The toolbar switch lands on the root just after the story mounts; then nothing moves.
-    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-motion', 'reduce'));
+    // The toolbar switch is on the root before the story renders, so the dialog opens with no fade.
+    await expect(document.documentElement).toHaveAttribute('data-motion', 'reduce');
     await expect(getComputedStyle(dialog).transitionDuration).toBe('0s');
-    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe('1'));
+    await expect(getComputedStyle(dialog).opacity).toBe('1');
     await expect(getComputedStyle(dialog).translate).toBe('none');
   },
 };
