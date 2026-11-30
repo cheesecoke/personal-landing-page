@@ -84,18 +84,23 @@ export const PlaysAfterRest: Story = {
   },
 };
 
-/** Moving the pointer keeps restarting the rest; the hint waits for a full rest after it. */
+/**
+ * Moving the pointer keeps restarting the rest; the hint waits for a full rest after it. The rest
+ * here is a whole second against moves every eighth of one, so a timer that fires late on a busy
+ * machine cannot open a real gap between moves.
+ */
 export const ActivityResets: Story = {
+  args: { debugIdleMs: 1000 },
   play: async ({ canvasElement }) => {
     await ready(canvasElement);
     const link = target(canvasElement);
     const count = countPlays(link, 'data-next-step-hint');
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 12; step += 1) {
       window.dispatchEvent(new PointerEvent('pointermove'));
-      await pause(IDLE / 2);
+      await pause(125);
     }
     await expect(count.plays).toBe(0);
-    await waitFor(() => expect(count.plays).toBe(1), { timeout: IDLE * 6 });
+    await onDomUntil(link, () => expect(count.plays).toBe(1));
   },
 };
 
