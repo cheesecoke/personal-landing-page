@@ -32,6 +32,23 @@ const shown = (root: HTMLElement) =>
 const clip = (root: HTMLElement, name: string) =>
   root.querySelector<HTMLVideoElement>(`video[data-clip="${name}"]`)!;
 const wait = { timeout: 8000 };
+/**
+ * Records every change of the clip on show, from now on. A clip can be on show for less than one
+ * polling interval (a short transformation on a busy machine), so a poll can miss it; this cannot.
+ */
+const recordShown = (root: HTMLElement) => {
+  const seen: (string | undefined)[][] = [];
+  const note = () => {
+    const now = shown(root);
+    if (JSON.stringify(now) !== JSON.stringify(seen.at(-1))) seen.push(now);
+  };
+  new MutationObserver(note).observe(root, {
+    attributes: true,
+    attributeFilter: ['data-shown'],
+    subtree: true,
+  });
+  return seen;
+};
 /** The clips the browser may fetch ahead of playing them. */
 const warm = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLVideoElement>('video[preload="auto"]')].map(
@@ -84,12 +101,20 @@ export const Transform: Story = {
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole('button', { name: /Cyberware/ });
     await waitFor(() => expect(shown(canvasElement)).toEqual(['normalIdle']), wait);
+    const seen = recordShown(canvasElement);
+    const transform = clip(canvasElement, 'toCyber');
+    const played = new Promise<void>((resolve) =>
+      transform.addEventListener('playing', () => resolve(), { once: true }),
+    );
     await userEvent.click(button);
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await waitFor(() => expect(shown(canvasElement)).toEqual(['toCyber']), wait);
     await expect(args.onLookChange).toHaveBeenCalledTimes(1);
     await expect(args.onLookChange).toHaveBeenCalledWith('cyber', true);
+    // The transformation plays, then the cyberware idle loop takes over.
+    await played;
     await waitFor(() => expect(shown(canvasElement)).toEqual(['cyberIdle']), wait);
+    // Some clip is on show the whole way: the still underneath never flashes through.
+    await expect(seen.map((clips) => clips.join())).not.toContain('');
     await waitFor(() => expect(warm(canvasElement)).toContain('cyberIdle'), wait);
     await expect(
       within(canvasElement).getByRole('img', { name: /with cyberware/ }),
